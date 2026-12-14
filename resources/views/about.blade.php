@@ -101,6 +101,7 @@
                    <span class="muted small">S1 Terapan Teknologi Rekayasa Multimedia &middot; Telkom University</span></p>
                 <h3>Dosen Pengampu</h3>
                 <p>Rizky Kharisma, S.Tr.Kom., M.T.</p>
+                <p>Dr. Toufan Diansyah Tambunan, S.T., M.T.</p>
             </div>
             <div class="panel info">
                 <h3>Teknologi Web</h3>
