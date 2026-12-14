@@ -13,6 +13,9 @@ Route::get('/', function () {
     return view('welcome', compact('featured'));
 })->name('home');
 
+// Halaman tentang (publik)
+Route::view('/about', 'about')->name('about');
+
 // Login & Daftar (hanya untuk tamu / belum login)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
