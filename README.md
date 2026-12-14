@@ -152,9 +152,10 @@ postman/                             -> koleksi Postman
 
 ## Catatan Versi PHP
 
-`composer.lock` dibuat di Mac dengan PHP 8.4, sehingga beberapa paket Symfony terkunci ke
+`composer.lock` 
+PHP 8.4, sehingga beberapa paket Symfony terkunci ke
 versi yang butuh **PHP 8.4.1+**. Kalau `composer install` di server gagal dengan pesan
-"requires php >=8.4.1", jalankan ini **di laptop**, lalu commit dan push `composer.json` + `composer.lock`:
+"requires php >=8.4.1", jalankan ini **di laptop**, lalu commit dan push `composer.json` + `composer.lock`
 
 ```bash
 composer config platform.php 8.2.0
