@@ -358,3 +358,111 @@ a.stat:hover { color: var(--ink); transform: translateY(-2px); }
     .panel { padding: 1.2rem; }
     .type-picker { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ==========================================================
+   Panel (dashboard, kelola misi/kartu, riwayat sesi)
+   ========================================================== */
+:root { --mystery: #6b3fa0; }
+
+.role-chip {
+    display: inline-block; margin-left: .3rem; font-style: normal; font-family: "Cinzel", serif; font-weight: 700;
+    font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; padding: .05rem .4rem; border-radius: 4px;
+    background: rgba(243, 226, 189, .15); color: #e6cf9e; border: 1px solid rgba(230, 207, 158, .4);
+}
+.role-chip--admin { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+
+.panel-nav {
+    display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin: 0 0 1.4rem;
+    padding: .4rem; background: rgba(61, 38, 20, .92); border-radius: 12px; box-shadow: var(--shadow);
+}
+.panel-nav a {
+    font-family: "Cinzel", serif; font-weight: 700; font-size: .9rem; text-decoration: none;
+    color: #f3e2bd; padding: .5rem 1rem; border-radius: 8px;
+}
+.panel-nav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.panel-nav a.active { background: linear-gradient(#e9c06a, #c48f32); color: var(--ink); }
+.panel-nav__api { margin-left: auto; font-size: .82rem; color: #9fd8a8; padding: 0 .6rem; }
+
+.panel--flush { padding: .4rem .6rem; }
+.panel__sub { font-size: 1.15rem; margin: 0 0 .8rem; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.grid-2--wide-left { grid-template-columns: 1.6fr 1fr; align-items: start; }
+.stats--4 { grid-template-columns: repeat(4, 1fr); }
+.actions--tight { margin-top: 0; }
+.push-right { margin-left: auto; }
+
+.panel-filter { justify-content: flex-start; }
+.panel-filter select { width: auto; min-width: 180px; }
+.panel-filter input[type=search] { width: 300px; }
+
+.table-msg { padding: 1.4rem .5rem !important; }
+.table td.error, .table-msg.error { color: #a3271a; font-weight: 600; }
+.table tbody tr:hover { background: rgba(255, 250, 235, .55); }
+.row--inactive { opacity: .55; }
+.pos {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    font-family: "Cinzel", serif; font-weight: 900; font-size: .85rem;
+    background: var(--brown); color: #f6e6c2; border: 2px solid var(--gold);
+}
+.neg { color: var(--action); font-weight: 700; }
+.pos-num { color: var(--item); font-weight: 700; }
+
+.badge--muted { background: #9a8a70; }
+.badge--gold { background: #b07f22; }
+.badge--mystery { background: var(--mystery); }
+
+.pagination button {
+    font: inherit; min-width: 2.3rem; padding: .35rem .7rem; border-radius: 6px; cursor: pointer;
+    border: 2px solid var(--line); background: rgba(255,248,230,.85); color: var(--brown); font-weight: 600;
+}
+.pagination button:disabled { opacity: .45; cursor: default; }
+
+.bars { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .4rem; }
+.bar { display: grid; grid-template-columns: 130px 1fr 34px; align-items: center; gap: .6rem; font-size: .98rem; }
+.bar__track { height: 14px; background: rgba(143, 100, 32, .15); border-radius: 999px; overflow: hidden; }
+.bar__fill { display: block; height: 100%; border-radius: 999px; background: var(--gold); min-width: 2px; transition: width .5s; }
+.bar__fill--item { background: var(--item); } .bar__fill--place { background: var(--place); }
+.bar__fill--action { background: var(--action); } .bar__fill--character { background: var(--character); }
+.bar__fill--mystery { background: var(--mystery); } .bar__fill--gold { background: #c48f32; }
+.bar__num { font-family: "Cinzel", serif; font-weight: 900; text-align: right; }
+
+.form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.form-row > .field { flex: 1 1 160px; }
+.form-row > .field--sm { flex: 0 0 110px; }
+.form-row--checks { gap: 1.6rem; }
+.api-note { margin: .6rem 0 0; }
+.api-note code, .panel-nav code { font-size: .85rem; background: rgba(143,100,32,.12); padding: .05rem .35rem; border-radius: 4px; }
+.plain-list { margin: .2rem 0 .6rem; padding-left: 1.1rem; }
+
+.session-head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem; align-items: center; margin-bottom: 1rem; }
+.session-head h1 { margin: 0 0 .4rem; }
+.session-head h1 .muted { font-size: 1.3rem; }
+.session-head__notes { grid-column: 1 / -1; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+.chip { background: #fffaf0; border: 1px solid var(--line); border-radius: 999px; padding: .15rem .7rem; font-size: .95rem; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 0; }
+.facts div { background: rgba(255,255,255,.45); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .7rem; }
+.facts dt { font-family: "Cinzel", serif; font-size: .72rem; font-weight: 700; color: var(--ink-soft); }
+.facts dd { margin: 0; font-weight: 700; font-size: 1.05rem; }
+
+.toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: flex; flex-direction: column; gap: .5rem; }
+.toast {
+    padding: .75rem 1.1rem; border-radius: 10px; font-weight: 700; box-shadow: var(--shadow);
+    background: #24521a; color: #f2fbe9; border: 2px solid #8cbf7c; max-width: 360px; transition: opacity .5s, transform .5s;
+}
+.toast--error { background: #7a1f12; color: #fff1ec; border-color: #d48b7f; }
+.toast--hide { opacity: 0; transform: translateY(8px); }
+
+@media (max-width: 960px) {
+    .grid-2, .grid-2--wide-left, .session-head { grid-template-columns: 1fr; }
+    .stats--4 { grid-template-columns: repeat(2, 1fr); }
+    .panel-nav__api { display: none; }
+}
+@media (max-width: 560px) {
+    .panel-filter select, .panel-filter input[type=search] { width: 100%; }
+    .facts { grid-template-columns: repeat(2, 1fr); }
+    .bar { grid-template-columns: 100px 1fr 28px; }
+}
+.badge { white-space: nowrap; }
+.error:empty { display: none; }
+.panel--flush .table { min-width: 860px; }

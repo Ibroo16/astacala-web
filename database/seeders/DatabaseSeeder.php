@@ -10,12 +10,24 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Akun admin untuk percobaan login
-        User::updateOrCreate(
+        // Akun admin. Password hanya diisi saat akun pertama kali dibuat,
+        // jadi menjalankan seeder lagi tidak mengembalikan password ke "password".
+        $admin = User::firstOrCreate(
             ['email' => 'admin@astacala.test'],
             ['name' => 'Admin Astacala', 'password' => Hash::make('password')]
         );
+        $admin->forceFill(['is_admin' => true])->save();
 
-        $this->call(CardSeeder::class);
+        // Akun pemain contoh (bukan admin) untuk mencoba aplikasi mobile
+        User::firstOrCreate(
+            ['email' => 'pemain@astacala.test'],
+            ['name' => 'Pemain Demo', 'password' => Hash::make('password')]
+        );
+
+        $this->call([
+            CardSeeder::class,
+            MissionSeeder::class,
+            GameSessionSeeder::class,
+        ]);
     }
 }

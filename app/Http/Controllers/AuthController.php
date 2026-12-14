@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -67,6 +68,11 @@ class AuthController extends Controller
     /** Logout */
     public function logout(Request $request)
     {
+        // hapus token API milik sesi web ini
+        if ($tokenId = $request->session()->get('api_token_id')) {
+            PersonalAccessToken::whereKey($tokenId)->delete();
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

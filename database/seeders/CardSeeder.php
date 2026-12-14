@@ -76,7 +76,8 @@ class CardSeeder extends Seeder
             $card['image']   = 'images/cards/' . $card['image'] . '.jpg';
             $card['user_id'] = $adminId;
 
-            Card::updateOrCreate(
+            // firstOrCreate: kartu yang sudah ada (mungkin sudah diedit admin) tidak ditimpa
+            Card::firstOrCreate(
                 ['type' => $card['type'], 'name' => $card['name']],
                 $card
             );

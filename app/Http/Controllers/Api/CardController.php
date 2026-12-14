@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\ApiResponse;
 use App\Http\Controllers\Concerns\ManagesCards;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CardResource;
@@ -10,33 +11,29 @@ use Illuminate\Http\Request;
 
 /**
  * REST API kartu.
- *   GET    /api/cards            daftar (publik)  ?type=item&q=kompas&per_page=12&page=1
- *   GET    /api/cards/{id}       detail (publik)
- *   POST   /api/cards            tambah  (token)
- *   PUT    /api/cards/{id}       ubah    (token)  — PATCH juga bisa, field boleh sebagian
- *   DELETE /api/cards/{id}       hapus   (token)
+ *   GET    /api/cards            daftar  (publik)  ?type=item&q=kompas&per_page=15&page=1
+ *   GET    /api/cards/{id}       detail  (publik)
+ *   POST   /api/cards            tambah  (admin)
+ *   PUT    /api/cards/{id}       ubah    (admin)  — PATCH: field boleh sebagian
+ *   DELETE /api/cards/{id}       hapus   (admin)
  */
 class CardController extends Controller
 {
-    use ManagesCards;
+    use ApiResponse, ManagesCards;
 
     public function index(Request $request)
     {
-        $type    = (string) $request->query('type', '');
-        $search  = trim((string) $request->query('q'));
-        $perPage = min(max((int) $request->query('per_page', 12), 1), 100);
-
-        $cards = $this->cardQuery($type, $search)
+        $cards = $this->cardQuery((string) $request->query('type', ''), trim((string) $request->query('q')))
             ->with('user')
-            ->paginate($perPage)
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
-        return CardResource::collection($cards);
+        return $this->paginated($cards, CardResource::class, 'Daftar kartu.');
     }
 
     public function show(Card $card)
     {
-        return new CardResource($card->load('user'));
+        return $this->ok($this->item(new CardResource($card->load('user'))), 'Detail kartu.');
     }
 
     public function store(Request $request)
@@ -47,22 +44,18 @@ class CardController extends Controller
 
         $card = Card::create($data);
 
-        return (new CardResource($card->load('user')))
-            ->additional(['message' => 'Kartu berhasil ditambahkan.'])
-            ->response()
-            ->setStatusCode(201);
+        return $this->created($this->item(new CardResource($card->load('user'))), 'Kartu berhasil ditambahkan.');
     }
 
     public function update(Request $request, Card $card)
     {
         // PUT = semua field wajib, PATCH = boleh sebagian
-        $data = $this->validateCard($request, $request->isMethod('patch'));
+        $data = $this->validateCard($request, $this->isPatch($request));
         $data = $this->applyImageChange($request, $card, $data);
 
         $card->update($data);
 
-        return (new CardResource($card->fresh('user')))
-            ->additional(['message' => 'Kartu berhasil diperbarui.']);
+        return $this->ok($this->item(new CardResource($card->fresh('user'))), 'Kartu berhasil diperbarui.');
     }
 
     public function destroy(Card $card)
@@ -70,20 +63,24 @@ class CardController extends Controller
         $this->deleteImage($card);
         $card->delete();
 
-        return response()->json(['message' => 'Kartu berhasil dihapus.']);
+        return $this->ok(null, 'Kartu berhasil dihapus.');
     }
 
-    /** GET /api/card-types — daftar jenis kartu + jumlahnya */
+    /** GET /api/card-types — jenis kartu + jumlahnya */
     public function types()
     {
         $counts = Card::selectRaw('type, COUNT(*) as total')->groupBy('type')->pluck('total', 'type');
 
-        $types = collect(Card::TYPES)->map(fn ($label, $key) => [
+        return $this->ok(collect(Card::TYPES)->map(fn ($label, $key) => [
             'type'  => $key,
             'label' => $label,
             'total' => (int) ($counts[$key] ?? 0),
-        ])->values();
+        ])->values(), 'Jenis kartu.');
+    }
 
-        return response()->json(['data' => $types]);
+    /** PATCH asli, atau POST dengan _method=PATCH (untuk upload file) */
+    private function isPatch(Request $request): bool
+    {
+        return $request->isMethod('patch');
     }
 }

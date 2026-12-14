@@ -2,21 +2,22 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CardController;
-use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PanelController;
 use App\Models\Card;
 use Illuminate\Support\Facades\Route;
 
-// Halaman depan (publik)
+// ---------- Halaman publik ----------
 Route::get('/', function () {
     $featured = Card::whereNotNull('image')->inRandomOrder()->take(4)->get();
 
     return view('welcome', compact('featured'));
 })->name('home');
 
-// Halaman tentang (publik)
 Route::view('/about', 'about')->name('about');
+Route::get('/cards', [CardController::class, 'index'])->name('cards.index');
+Route::get('/cards/{card}', [CardController::class, 'show'])->name('cards.show');
 
-// Login & Daftar (hanya untuk tamu / belum login)
+// ---------- Login & Daftar (hanya untuk tamu) ----------
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
@@ -24,14 +25,24 @@ Route::middleware('guest')->group(function () {
     Route::post('/daftar', [AuthController::class, 'register']);
 });
 
-// Halaman yang wajib login
-Route::middleware('auth')->group(function () {
+// ---------- Panel (wajib login) ----------
+// Halaman panel hanya "kerangka"; datanya diambil & diubah oleh JavaScript lewat REST API (/api/...).
+Route::middleware(['auth', 'api.token'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', [PanelController::class, 'dashboard'])->name('dashboard');
 
-    // CRUD kartu: create, store, edit, update, destroy
-    Route::resource('cards', CardController::class)->except(['index', 'show']);
+    // Riwayat sesi & hasil permainan dari mobile (admin: semua, pemain: miliknya)
+    Route::get('/panel/sessions', [PanelController::class, 'sessions'])->name('panel.sessions');
+    Route::get('/panel/sessions/{id}', [PanelController::class, 'sessionShow'])->whereNumber('id')->name('panel.sessions.show');
+
+    // Kelola kartu & misi: khusus admin
+    Route::middleware('admin')->prefix('panel')->name('panel.')->group(function () {
+        Route::get('/cards', [PanelController::class, 'cards'])->name('cards');
+        Route::get('/cards/create', [PanelController::class, 'cardForm'])->name('cards.create');
+        Route::get('/cards/{id}/edit', [PanelController::class, 'cardForm'])->whereNumber('id')->name('cards.edit');
+
+        Route::get('/missions', [PanelController::class, 'missions'])->name('missions');
+        Route::get('/missions/create', [PanelController::class, 'missionForm'])->name('missions.create');
+        Route::get('/missions/{id}/edit', [PanelController::class, 'missionForm'])->whereNumber('id')->name('missions.edit');
+    });
 });
-
-// Lihat kartu (publik): index & show
-Route::resource('cards', CardController::class)->only(['index', 'show']);

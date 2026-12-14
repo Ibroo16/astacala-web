@@ -4,6 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="api-base" content="{{ url('/api') }}">
+    @auth
+        @if (session('api_token'))
+            {{-- token REST API untuk halaman panel (dipakai public/js/panel.js) --}}
+            <meta name="api-token" content="{{ session('api_token') }}">
+        @endif
+    @endauth
     <title>@yield('title', 'Beranda') · Jejak di Atas Langit</title>
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 </head>
@@ -23,9 +30,9 @@
             <a href="{{ route('cards.index') }}" class="{{ request()->routeIs('cards.index', 'cards.show') ? 'active' : '' }}">Galeri Kartu</a>
             <a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">Tentang</a>
             @auth
-                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a>
-                <a href="{{ route('cards.create') }}" class="btn btn--gold btn--sm">+ Tambah Kartu</a>
-                <span class="nav__user" title="{{ auth()->user()->email }}">{{ auth()->user()->name }}</span>
+                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard', 'panel.*') ? 'active' : '' }}">{{ auth()->user()->is_admin ? 'Panel Admin' : 'Dashboard' }}</a>
+                <span class="nav__user" title="{{ auth()->user()->email }}">{{ auth()->user()->name }}
+                    <small class="role-chip {{ auth()->user()->is_admin ? 'role-chip--admin' : '' }}">{{ auth()->user()->role_label }}</small></span>
                 <form action="{{ route('logout') }}" method="POST" class="inline">
                     @csrf
                     <button type="submit" class="btn btn--red btn--sm">Keluar</button>

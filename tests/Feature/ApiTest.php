@@ -1,0 +1,215 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Card;
+use App\Models\GameSession;
+use App\Models\Mission;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+class ApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    /** Setiap request memakai token di header-nya sendiri (jangan pakai user dari request sebelumnya) */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
+    private function token(string $email): string
+    {
+        return $this->postJson('/api/login', ['email' => $email, 'password' => 'password'])
+            ->assertOk()->json('data.token');
+    }
+
+    private function admin(): array
+    {
+        return ['Authorization' => 'Bearer ' . $this->token('admin@astacala.test')];
+    }
+
+    private function player(): array
+    {
+        return ['Authorization' => 'Bearer ' . $this->token('pemain@astacala.test')];
+    }
+
+    public function test_login_returns_uniform_json_and_token(): void
+    {
+        $this->postJson('/api/login', ['email' => 'admin@astacala.test', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonStructure(['success', 'message', 'data' => ['user' => ['id', 'is_admin', 'role'], 'token', 'token_type']])
+            ->assertJson(['success' => true, 'data' => ['user' => ['is_admin' => true]]]);
+    }
+
+    public function test_wrong_login_gives_422(): void
+    {
+        $this->postJson('/api/login', ['email' => 'admin@astacala.test', 'password' => 'salah'])
+            ->assertStatus(422)
+            ->assertJson(['success' => false])
+            ->assertJsonStructure(['errors' => ['email']]);
+    }
+
+    public function test_register_creates_player_201(): void
+    {
+        $this->postJson('/api/register', [
+            'name' => 'Fandi', 'email' => 'fandi@example.com',
+            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
+        ])->assertCreated()->assertJson(['success' => true, 'data' => ['user' => ['is_admin' => false, 'role' => 'pemain']]]);
+    }
+
+    public function test_without_token_gives_401(): void
+    {
+        $this->getJson('/api/me')->assertStatus(401)->assertJson(['success' => false]);
+        $this->getJson('/api/sessions')->assertStatus(401);
+    }
+
+    public function test_not_found_gives_404(): void
+    {
+        $this->getJson('/api/cards/99999')->assertStatus(404)
+            ->assertJson(['success' => false, 'message' => 'Data tidak ditemukan.']);
+        $this->getJson('/api/missions/99999')->assertStatus(404);
+    }
+
+    public function test_public_lists_are_paginated(): void
+    {
+        $this->getJson('/api/cards?type=item&per_page=2')->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.total', 5)
+            ->assertJsonPath('data.0.type', 'item');
+        $this->getJson('/api/missions?category=misteri')->assertOk()
+            ->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/options')->assertOk()->assertJsonStructure(['data' => ['card_types', 'ar_types', 'endings', 'player_roles']]);
+    }
+
+    public function test_admin_mission_crud(): void
+    {
+        $h = $this->admin();
+        $id = $this->postJson('/api/missions', [
+            'pos' => 10, 'title' => 'Misi Uji', 'category' => 'puzzle', 'ar_type' => 'dunia_360',
+            'description' => 'Tes', 'stamina_cost' => 2, 'gives_clue' => true,
+        ], $h)->assertCreated()->assertJsonPath('data.ar_type_label', 'Dunia 360°')->json('data.id');
+
+        $this->patchJson("/api/missions/$id", ['title' => 'Misi Uji 2'], $h)->assertOk()
+            ->assertJsonPath('data.title', 'Misi Uji 2')->assertJsonPath('data.category', 'puzzle');
+        $this->putJson("/api/missions/$id", ['title' => 'Kurang field'], $h)->assertStatus(422);
+        $this->deleteJson("/api/missions/$id", [], $h)->assertOk()->assertJson(['success' => true, 'data' => null]);
+        $this->assertDatabaseMissing('missions', ['id' => $id]);
+    }
+
+    public function test_player_cannot_change_master_data_403(): void
+    {
+        $h = $this->player();
+        $mission = Mission::first();
+        $this->deleteJson("/api/missions/{$mission->id}", [], $h)->assertStatus(403)
+            ->assertJson(['success' => false, 'message' => 'Hanya admin yang boleh melakukan ini.']);
+        $this->postJson('/api/cards', ['type' => 'item', 'name' => 'X', 'description' => 'Y'], $h)->assertStatus(403);
+    }
+
+    public function test_admin_card_crud_with_image(): void
+    {
+        $h = $this->admin();
+        $id = $this->post('/api/cards', [
+            'type' => 'item', 'name' => 'Headlamp', 'description' => 'Senter kepala', 'rarity' => 3,
+            'image' => UploadedFile::fake()->image('h.jpg', 200, 300),
+        ], $h + ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+
+        $card = Card::find($id);
+        $this->assertFileExists(public_path($card->image));
+
+        // update dengan file lewat POST + _method=PATCH
+        $this->post("/api/cards/$id", ['_method' => 'PATCH', 'rarity' => 5,
+            'image' => UploadedFile::fake()->image('h2.png', 200, 300)], $h + ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('data.rarity', 5)->assertJsonPath('data.name', 'Headlamp');
+        $old = $card->image;
+        $this->assertFileDoesNotExist(public_path($old));
+
+        $newImage = Card::find($id)->image;
+        $this->deleteJson("/api/cards/$id", [], $h)->assertOk();
+        $this->assertFileDoesNotExist(public_path($newImage));
+    }
+
+    public function test_mobile_session_flow(): void
+    {
+        $h = $this->player();
+        $sid = $this->postJson('/api/sessions', [
+            'team_name' => 'Regu Uji',
+            'players' => [['name' => 'A', 'role' => 'pathfinder'], ['name' => 'B', 'role' => 'chronicler']],
+        ], $h)->assertCreated()->assertJsonPath('data.status', 'berjalan')->json('data.id');
+
+        $code = GameSession::find($sid)->code;
+        $this->assertMatchesRegularExpression('/^SES-[A-Z0-9]{6}$/', $code);
+
+        $mission = Mission::where('gives_clue', true)->first();
+        $this->postJson("/api/sessions/$sid/results", [
+            'mission_id' => $mission->id, 'status' => 'berhasil', 'score' => 90, 'stamina_change' => -1, 'clue_found' => true,
+        ], $h)->assertCreated()->assertJsonPath('data.mission.title', $mission->title);
+
+        $this->patchJson("/api/sessions/$sid", ['status' => 'selesai', 'ending' => 'neutral', 'clues_collected' => 1, 'current_pos' => 9], $h)
+            ->assertOk()->assertJsonPath('data.ending_label', 'Neutral Ending')
+            ->assertJsonPath('data.results_count', 1);
+        $this->assertNotNull(GameSession::find($sid)->finished_at);
+
+        $this->postJson("/api/sessions/$sid/results", ['status' => 'menang'], $h)->assertStatus(422);
+
+        // pemain hanya melihat sesinya sendiri; tidak boleh hapus
+        $this->getJson('/api/sessions', $h)->assertOk()->assertJsonPath('meta.total', 4);
+        $this->deleteJson("/api/sessions/$sid", [], $h)->assertStatus(403);
+
+        // pemain lain tidak boleh melihat sesi ini
+        $this->postJson('/api/register', ['name' => 'Lain', 'email' => 'lain@example.com',
+            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123']);
+        $other = ['Authorization' => 'Bearer ' . $this->token2('lain@example.com')];
+        $this->getJson("/api/sessions/$sid", $other)->assertStatus(403);
+        $this->getJson('/api/sessions', $other)->assertJsonPath('meta.total', 0);
+
+        // admin melihat semua & boleh hapus
+        $a = $this->admin();
+        $this->getJson('/api/sessions?status=selesai', $a)->assertOk()->assertJsonPath('meta.total', 2);
+        $this->deleteJson("/api/sessions/$sid", [], $a)->assertOk();
+        $this->assertDatabaseMissing('mission_results', ['game_session_id' => $sid]);
+    }
+
+    private function token2(string $email): string
+    {
+        return $this->postJson('/api/login', ['email' => $email, 'password' => 'rahasia123'])->json('data.token');
+    }
+
+    public function test_dashboard_counts(): void
+    {
+        $this->getJson('/api/dashboard', $this->admin())->assertOk()
+            ->assertJsonPath('data.totals.missions', 9)
+            ->assertJsonPath('data.totals.cards', 18)
+            ->assertJsonPath('data.totals.sessions', 3)
+            ->assertJsonPath('data.cards_by_type.item', 5)
+            ->assertJsonPath('data.sessions_by_ending.good', 1)
+            ->assertJsonCount(3, 'data.latest_sessions');
+        $this->getJson('/api/dashboard', $this->player())->assertOk()->assertJsonPath('data.totals.users', null);
+    }
+
+    public function test_logout_revokes_token(): void
+    {
+        $t = $this->token('pemain@astacala.test');
+        $this->postJson('/api/logout', [], ['Authorization' => "Bearer $t"])->assertOk();
+        $this->getJson('/api/me', ['Authorization' => "Bearer $t"])->assertStatus(401);
+    }
+
+    public function test_seeding_again_keeps_changed_admin_password(): void
+    {
+        User::where('email', 'admin@astacala.test')->update(['password' => bcrypt('baru12345')]);
+        Card::where('name', 'Push Up')->update(['effect' => 'Diedit admin']);
+        Mission::where('pos', 1)->update(['reward' => 'Diedit admin']);
+        $this->seed();
+        $this->assertSame('Diedit admin', Card::where('name', 'Push Up')->value('effect'));
+        $this->assertSame('Diedit admin', Mission::where('pos', 1)->value('reward'));
+        $this->assertSame(18, Card::count());
+        $this->postJson('/api/login', ['email' => 'admin@astacala.test', 'password' => 'baru12345'])->assertOk();
+        $this->assertSame(3, GameSession::count());
+    }
+}

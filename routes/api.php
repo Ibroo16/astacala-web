@@ -2,11 +2,17 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CardController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\GameSessionController;
+use App\Http\Controllers\Api\MissionController;
+use App\Http\Controllers\Api\MissionResultController;
+use App\Http\Controllers\Api\OptionsController;
 use Illuminate\Support\Facades\Route;
 
 /*
 | REST API — semua URL di sini otomatis diawali /api
-| Contoh: http://127.0.0.1:8000/api/cards
+| Format respons: { "success": true|false, "message": "...", "data": ... }
+| Dokumentasi lengkap: API.md
 */
 
 // ---------- Auth (publik) ----------
@@ -15,17 +21,38 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 });
 
-// ---------- Kartu (publik: lihat) ----------
+// ---------- Data publik (lihat saja) ----------
+Route::get('/options', OptionsController::class);
 Route::get('/card-types', [CardController::class, 'types']);
 Route::get('/cards', [CardController::class, 'index']);
 Route::get('/cards/{card}', [CardController::class, 'show']);
+Route::get('/missions', [MissionController::class, 'index']);
+Route::get('/missions/{mission}', [MissionController::class, 'show']);
 
-// ---------- Wajib token (Authorization: Bearer <token>) ----------
+// ---------- Wajib login (Authorization: Bearer <token>) ----------
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/dashboard', DashboardController::class);
 
-    Route::post('/cards', [CardController::class, 'store']);
-    Route::match(['put', 'patch'], '/cards/{card}', [CardController::class, 'update']);
-    Route::delete('/cards/{card}', [CardController::class, 'destroy']);
+    // Sesi permainan & hasil misi (dikirim dari aplikasi mobile)
+    Route::get('/sessions', [GameSessionController::class, 'index']);
+    Route::post('/sessions', [GameSessionController::class, 'store']);
+    Route::get('/sessions/{session}', [GameSessionController::class, 'show']);
+    Route::match(['put', 'patch'], '/sessions/{session}', [GameSessionController::class, 'update']);
+    Route::post('/sessions/{session}/results', [MissionResultController::class, 'store']);
+
+    // ---------- Khusus admin ----------
+    Route::middleware('admin')->group(function () {
+        Route::post('/cards', [CardController::class, 'store']);
+        Route::match(['put', 'patch'], '/cards/{card}', [CardController::class, 'update']);
+        Route::delete('/cards/{card}', [CardController::class, 'destroy']);
+
+        Route::post('/missions', [MissionController::class, 'store']);
+        Route::match(['put', 'patch'], '/missions/{mission}', [MissionController::class, 'update']);
+        Route::delete('/missions/{mission}', [MissionController::class, 'destroy']);
+
+        Route::delete('/sessions/{session}', [GameSessionController::class, 'destroy']);
+        Route::delete('/results/{result}', [MissionResultController::class, 'destroy']);
+    });
 });

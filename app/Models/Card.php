@@ -39,6 +39,11 @@ class Card extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function missions()
+    {
+        return $this->hasMany(Mission::class);
+    }
+
     /** Label jenis kartu, contoh: "Item Card" */
     public function getTypeLabelAttribute(): string
     {

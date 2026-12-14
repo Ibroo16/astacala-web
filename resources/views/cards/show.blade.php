@@ -44,12 +44,20 @@
                 diperbarui {{ $card->updated_at->diffForHumans() }}
             </p>
 
-            @auth
+            @if ($card->missions->isNotEmpty())
+                <h3>Dipakai di Misi</h3>
+                <ul class="plain-list">
+                    @foreach ($card->missions->sortBy('pos') as $mission)
+                        <li>Pos {{ $mission->pos }} &middot; {{ $mission->title }}</li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if (auth()->user()?->is_admin)
                 <div class="actions">
-                    <a href="{{ route('cards.edit', $card) }}" class="btn btn--gold">Edit Kartu</a>
-                    @include('cards._delete', ['card' => $card, 'deleteLabel' => 'Hapus Kartu'])
+                    <a href="{{ route('panel.cards.edit', $card->id) }}" class="btn btn--gold">Edit di Panel Admin</a>
                 </div>
-            @endauth
+            @endif
         </div>
     </div>
 </div>

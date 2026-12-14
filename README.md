@@ -1,140 +1,162 @@
-# Jejak di Atas Langit — Web Kartu Boardgame (Laravel + MySQL)
+# Jejak di Atas Langit — Web Admin + REST API (Laravel + MySQL)
 
-Web untuk boardgame **Jejak di Atas Langit** (klien: Astacala, Tim 6CM 48-02).
-Fitur:
+Aplikasi web untuk boardgame AR **Jejak di Atas Langit** (klien: Astacala, Tim 6CM 48-02,
+Pemrograman Web Interaktif 2). Satu database dipakai bersama oleh **web admin** dan
+**aplikasi mobile AR**, sehingga data selalu sinkron.
 
-- **Daftar & Login** (register, login, ingat saya, logout)
-- **CRUD Kartu** untuk 4 jenis kartu: Character, Item, Place, Action
-  - Create: tambah kartu + upload gambar (jpg/png/webp, maks 2 MB)
-  - Read: galeri kartu dengan filter jenis, pencarian, dan halaman (pagination)
-  - Update: edit kartu, ganti atau hapus gambar
-  - Delete: hapus kartu (dengan konfirmasi)
-- **Dashboard**: jumlah kartu per jenis, kartu buatanmu, jumlah pengguna, kartu terbaru
-- **REST API** (token Laravel Sanctum) untuk aplikasi mobile — dokumentasi lengkap di [`API.md`](API.md), koleksi Postman di `postman/`
-- Data awal 18 kartu (3 Character, 5 Item, 5 Place, 5 Action) beserta gambarnya
+## Fitur
 
-Galeri dan detail kartu bisa dilihat tanpa login. Tambah, edit, dan hapus wajib login.
+**Web (Laravel)**
+- Halaman publik: Beranda, Galeri Kartu, Tentang
+- Login & Daftar. Peran: **Admin** (kelola data) dan **Pemain** (lihat sesinya sendiri)
+- **Panel Admin**. Semua data dibaca, ditambah, diubah, dan dihapus **melalui REST API** (`public/js/panel.js`):
+  - Dashboard ringkasan: jumlah misi, kartu, dan sesi; grafik hasil sesi & ending
+  - Tabel misi + form tambah/ubah + tombol hapus
+  - Tabel kartu + form tambah/ubah (upload gambar) + tombol hapus
+  - Riwayat sesi dan hasil permainan dari mobile (detail per sesi, ubah status, hapus)
+
+**REST API** (token Laravel Sanctum). Dokumentasi lengkap: [`API.md`](API.md)
+- Login & token untuk mobile dan web
+- CRUD misi dan CRUD kartu (ubah/hapus khusus admin)
+- Sesi permainan dan hasil misi dari mobile
+- Validasi input, respons JSON seragam `{ success, message, data }`
+- Kode status jelas: 200, 201, 401, 403, 404, 422
+
+**Data awal:** 18 kartu (dengan gambar), 9 misi contoh (pos 1–9), 3 sesi contoh.
+
+## Akun Bawaan
+
+| Email                  | Password   | Peran  |
+|------------------------|------------|--------|
+| admin@astacala.test    | `password` | Admin  |
+| pemain@astacala.test   | `password` | Pemain |
+
+Di server, **ganti password admin** (lihat bagian Server). Akun dari halaman Daftar atau
+`POST /api/register` selalu menjadi **pemain**. Untuk menjadikan anggota tim sebagai admin:
+
+```bash
+php artisan user:admin email@anggota.com            # jadikan admin
+php artisan user:admin email@anggota.com --remove   # kembalikan jadi pemain
+```
 
 ## Kebutuhan
 
-- PHP 8.2 atau lebih baru (XAMPP / Laragon versi terbaru sudah cukup)
+- PHP 8.2 atau lebih baru
 - Composer
 - MySQL / MariaDB
 
-## Cara Menjalankan
+## Menjalankan di Laptop
 
-1. Ekstrak folder `astacala-web`, lalu buka terminal di folder itu.
-2. Install library Laravel:
-   ```bash
-   composer install
-   ```
-3. Salin file konfigurasi dan buat key aplikasi:
-   ```bash
-   cp .env.example .env        # Windows CMD: copy .env.example .env
-   php artisan key:generate
-   ```
-4. Buat database kosong bernama **`astacala`** di phpMyAdmin.
-   (Kalau user/password MySQL berbeda, ubah `DB_USERNAME` dan `DB_PASSWORD` di file `.env`.)
-5. Buat tabel dan isi data awal:
-   ```bash
-   php artisan migrate --seed
-   ```
-6. Jalankan server:
-   ```bash
-   php artisan serve
-   ```
-   Buka **http://127.0.0.1:8000**
+```bash
+composer install
+cp .env.example .env          # Windows CMD: copy .env.example .env
+php artisan key:generate
+# buat database kosong "astacala" di phpMyAdmin / TablePlus
+php artisan migrate --seed
+php artisan serve
+```
 
-### Akun percobaan
+Buka http://127.0.0.1:8000, lalu masuk sebagai admin → menu **Panel Admin**.
 
-| Email               | Password   |
-|---------------------|------------|
-| admin@astacala.test | `password` |
+> Mengulang database dari nol: `php artisan migrate:fresh --seed`
 
-Atau langsung buat akun baru lewat menu **Daftar**.
+## Server Kelompok (kelompok25)
 
-> Untuk mengulang database dari awal: `php artisan migrate:fresh --seed`
+Web: http://kelompok25.202.10.47.91.sslip.io · API: http://kelompok25.202.10.47.91.sslip.io/api
+
+Setelah `git push` dari laptop, di server:
+
+```bash
+update-github
+cd <folder proyek di server>
+php artisan migrate --force      # tambah tabel baru (aman, data lama tidak hilang)
+php artisan db:seed --force      # isi misi & data contoh; aman diulang
+php artisan optimize:clear
+```
+
+`db:seed` aman dijalankan berulang kali: password admin yang sudah diganti, serta kartu
+dan misi yang sudah diedit, **tidak ditimpa**. Sesi contoh hanya diisi kalau tabel sesi masih kosong.
+
+Ganti password admin di server:
+
+```bash
+php artisan tinker --execute="App\Models\User::where('email','admin@astacala.test')->update(['password'=>bcrypt('PASSWORD_BARU')]);"
+```
+
+## Tes Otomatis
+
+```bash
+php artisan test
+```
+
+13 tes REST API: login & token, 401/403/404/422, CRUD misi & kartu (termasuk upload gambar),
+alur sesi dari mobile, hak akses admin vs pemain, dan keamanan seeder.
 
 ## Struktur File Penting
 
 ```
 app/
   Http/Controllers/
-    Api/AuthController.php   -> API: register, login, me, logout (token)
-    Api/CardController.php   -> API: CRUD kartu (JSON)
-    Concerns/ManagesCards.php-> validasi & upload gambar (dipakai web + API)
-    AuthController.php       -> login, daftar, logout
-    CardController.php       -> CRUD kartu (index, create, store, show, edit, update, destroy)
-    DashboardController.php  -> halaman dashboard
-  Models/
-    Card.php                 -> model kartu
-    User.php                 -> model user (punya banyak kartu)
-database/
-  migrations/2026_12_14_000000_create_cards_table.php -> tabel cards
-  seeders/CardSeeder.php     -> 18 kartu awal
-lang/id/validation.php       -> pesan error validasi Bahasa Indonesia
-routes/web.php               -> route halaman web
-routes/api.php               -> route REST API (/api/...)
-app/Http/Resources/          -> format JSON kartu & user
-resources/views/
-  layouts/app.blade.php      -> template utama (navbar + footer)
-  welcome.blade.php          -> beranda
-  auth/login.blade.php, auth/register.blade.php
-  dashboard.blade.php
-  cards/index, show, create, edit, _form, _tile, _delete
-public/
-  css/style.css              -> semua tampilan (tema peta kuno)
-  fonts/                     -> font Cinzel & Crimson Pro (lokal, jalan walau offline)
-  images/                    -> logo, papan, dan gambar kartu bawaan
-  uploads/cards/             -> gambar hasil upload user
+    Api/AuthController.php           -> register, login, me, logout (token)
+    Api/DashboardController.php      -> ringkasan jumlah misi, kartu, sesi
+    Api/MissionController.php        -> CRUD misi
+    Api/CardController.php           -> CRUD kartu
+    Api/GameSessionController.php    -> sesi permainan dari mobile
+    Api/MissionResultController.php  -> hasil misi per sesi
+    Api/OptionsController.php        -> pilihan dropdown (kategori, jenis AR, peran, ...)
+    Concerns/ApiResponse.php         -> format JSON seragam { success, message, data }
+    Concerns/ManagesCards.php        -> validasi & upload gambar kartu
+    PanelController.php              -> halaman panel (kerangka; data lewat API)
+    AuthController.php               -> login, daftar, logout (web)
+    CardController.php               -> galeri kartu publik
+  Http/Middleware/
+    EnsureUserIsAdmin.php            -> hanya admin (403)
+    EnsureApiToken.php               -> buat token API untuk user yang login di web
+  Http/Resources/                    -> bentuk JSON kartu, misi, sesi, hasil, user
+  Models/ Card, Mission, GameSession, MissionResult, User
+bootstrap/app.php                    -> format JSON untuk semua error di /api/*
+database/migrations/                 -> tabel cards, missions, game_sessions, mission_results, is_admin
+database/seeders/                    -> data awal (aman diulang)
+routes/web.php                       -> halaman web & panel
+routes/api.php                       -> REST API
+routes/console.php                   -> perintah php artisan user:admin
+resources/views/panel/               -> tampilan panel admin
+public/js/panel.js                   -> JavaScript panel: semua Read/Create/Update/Delete lewat API
+tests/Feature/ApiTest.php            -> tes otomatis REST API
+postman/                             -> koleksi Postman
 ```
 
-## Tabel `cards`
+## Tabel Database
 
-| Kolom        | Tipe                 | Keterangan                                    |
-|--------------|----------------------|-----------------------------------------------|
-| id           | bigint               | primary key                                   |
-| user_id      | bigint, nullable     | pembuat kartu (relasi ke `users`)             |
-| type         | varchar(20)          | `character`, `item`, `place`, `action`        |
-| name         | varchar(100)         | nama kartu                                    |
-| rarity       | tinyint, nullable    | bintang 1–5 (Item & Place)                    |
-| description  | text                 | penjelasan / guide                            |
-| ability      | varchar(100), null   | nama special ability (Character)              |
-| effect       | text, nullable       | efek kartu / isi special ability              |
-| stamina_cost | tinyint, nullable    | biaya stamina (Action)                        |
-| image        | varchar, nullable    | path gambar di folder `public`                |
-| timestamps   |                      | created_at, updated_at                        |
+| Tabel              | Isi                                                                                          |
+|--------------------|----------------------------------------------------------------------------------------------|
+| `users`            | akun; kolom `is_admin` membedakan admin dan pemain                                           |
+| `cards`            | kartu Character / Item / Place / Action                                                       |
+| `missions`         | misi per pos: kategori (gunung / puzzle / misteri), jenis AR, cerita, cara selesai, hadiah, stamina, clue, kartu terkait, aktif |
+| `game_sessions`    | sesi dari mobile: kode, regu, pemain + peran, status, ending, pos, stamina, clue, waktu       |
+| `mission_results`  | hasil tiap misi dalam sesi: berhasil / gagal / dilewati, skor, perubahan stamina, clue       |
 
-## Daftar Route
+## Halaman Web
 
-| Method    | URL                 | Nama          | Akses      |
-|-----------|---------------------|---------------|------------|
-| GET       | /                   | home          | publik     |
-| GET/POST  | /login              | login         | tamu       |
-| GET/POST  | /daftar             | register      | tamu       |
-| POST      | /logout             | logout        | login      |
-| GET       | /dashboard          | dashboard     | login      |
-| GET       | /cards              | cards.index   | publik     |
-| GET       | /cards/{id}         | cards.show    | publik     |
-| GET       | /cards/create       | cards.create  | login      |
-| POST      | /cards              | cards.store   | login      |
-| GET       | /cards/{id}/edit    | cards.edit    | login      |
-| PUT       | /cards/{id}         | cards.update  | login      |
-| DELETE    | /cards/{id}         | cards.destroy | login      |
+| URL                         | Isi                                   | Akses         |
+|-----------------------------|---------------------------------------|---------------|
+| `/`                         | Beranda                               | publik        |
+| `/cards`, `/cards/{id}`     | Galeri & detail kartu                 | publik        |
+| `/about`                    | Tentang                               | publik        |
+| `/login`, `/daftar`         | Masuk, daftar akun                    | tamu          |
+| `/dashboard`                | Ringkasan                             | login         |
+| `/panel/sessions`           | Riwayat sesi permainan                | login         |
+| `/panel/sessions/{id}`      | Detail sesi + hasil misi              | pemilik/admin |
+| `/panel/missions`           | Kelola misi                           | admin         |
+| `/panel/cards`              | Kelola kartu                          | admin         |
 
-## REST API
+## Catatan Versi PHP
 
-Ringkas (detail di `API.md`):
+`composer.lock` dibuat di Mac dengan PHP 8.4, sehingga beberapa paket Symfony terkunci ke
+versi yang butuh **PHP 8.4.1+**. Kalau `composer install` di server gagal dengan pesan
+"requires php >=8.4.1", jalankan ini **di laptop**, lalu commit dan push `composer.json` + `composer.lock`:
 
-| Method | URL               | Token |
-|--------|-------------------|-------|
-| POST   | /api/register     |       |
-| POST   | /api/login        |       |
-| GET    | /api/me           | ya    |
-| POST   | /api/logout       | ya    |
-| GET    | /api/card-types   |       |
-| GET    | /api/cards        |       |
-| GET    | /api/cards/{id}   |       |
-| POST   | /api/cards        | ya    |
-| PUT/PATCH | /api/cards/{id} | ya  |
-| DELETE | /api/cards/{id}   | ya    |
+```bash
+composer config platform.php 8.2.0
+composer update
+```

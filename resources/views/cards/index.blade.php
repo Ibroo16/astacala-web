@@ -9,9 +9,9 @@
             <h1>Galeri Kartu</h1>
             <p class="muted">{{ $cards->total() }} kartu ditemukan</p>
         </div>
-        @auth
-            <a href="{{ route('cards.create', $type ? ['type' => $type] : []) }}" class="btn btn--gold">+ Tambah Kartu</a>
-        @endauth
+        @if (auth()->user()?->is_admin)
+            <a href="{{ route('panel.cards.create') }}" class="btn btn--gold">+ Tambah Kartu</a>
+        @endif
     </div>
 
     <div class="toolbar">
@@ -35,9 +35,9 @@
     @if ($cards->isEmpty())
         <div class="panel empty">
             <p>Tidak ada kartu yang cocok.</p>
-            @auth
-                <a href="{{ route('cards.create') }}" class="btn btn--gold">Tambah kartu baru</a>
-            @endauth
+            @if (auth()->user()?->is_admin)
+                <a href="{{ route('panel.cards.create') }}" class="btn btn--gold">Tambah kartu baru</a>
+            @endif
         </div>
     @else
         <div class="card-grid">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
@@ -16,7 +17,9 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthController extends Controller
 {
-    /** POST /api/register */
+    use ApiResponse;
+
+    /** POST /api/register — daftar akun pemain (bukan admin) */
     public function register(Request $request)
     {
         $data = $request->validate([
@@ -32,14 +35,7 @@ class AuthController extends Controller
             'password' => Hash::make($data['password']),
         ]);
 
-        $token = $user->createToken($data['device_name'] ?? 'api')->plainTextToken;
-
-        return response()->json([
-            'message'    => 'Akun berhasil dibuat.',
-            'user'       => new UserResource($user),
-            'token'      => $token,
-            'token_type' => 'Bearer',
-        ], 201);
+        return $this->created($this->tokenPayload($user, $data['device_name'] ?? 'mobile'), 'Akun berhasil dibuat.');
     }
 
     /** POST /api/login */
@@ -59,29 +55,29 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken($data['device_name'] ?? 'api')->plainTextToken;
-
-        return response()->json([
-            'message'    => 'Login berhasil.',
-            'user'       => new UserResource($user),
-            'token'      => $token,
-            'token_type' => 'Bearer',
-        ]);
+        return $this->ok($this->tokenPayload($user, $data['device_name'] ?? 'mobile'), 'Login berhasil.');
     }
 
     /** GET /api/me */
     public function me(Request $request)
     {
-        return response()->json([
-            'user' => new UserResource($request->user()),
-        ]);
+        return $this->ok($this->item(new UserResource($request->user())), 'Data akun.');
     }
 
-    /** POST /api/logout  — hapus token yang sedang dipakai */
+    /** POST /api/logout — hapus token yang sedang dipakai */
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $request->user()->currentAccessToken()?->delete();
 
-        return response()->json(['message' => 'Logout berhasil.']);
+        return $this->ok(null, 'Logout berhasil.');
+    }
+
+    private function tokenPayload(User $user, string $device): array
+    {
+        return [
+            'user'       => $this->item(new UserResource($user)),
+            'token'      => $user->createToken($device)->plainTextToken,
+            'token_type' => 'Bearer',
+        ];
     }
 }
