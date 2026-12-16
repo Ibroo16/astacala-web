@@ -12,7 +12,9 @@
         @endif
     @endauth
     <title>@yield('title', 'Beranda') · Jejak di Atas Langit</title>
-    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/animations.css') }}?v={{ filemtime(public_path('css/animations.css')) }}">
+    <script src="{{ asset('js/animations.js') }}?v={{ filemtime(public_path('js/animations.js')) }}" defer></script>
 </head>
 <body class="@yield('body_class')">
 

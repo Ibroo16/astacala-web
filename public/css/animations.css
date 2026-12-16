@@ -1,0 +1,260 @@
+/* ==========================================================
+   Animasi "Jejak di Atas Langit"
+   Dipakai bersama public/js/animations.js. Semua animasi otomatis
+   dimatikan kalau pengguna memilih "kurangi gerakan" di HP/laptop.
+   ========================================================== */
+
+/* ---------- Transisi antar halaman (Chrome/Edge/Safari baru) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-out .28s ease both; }
+::view-transition-new(root) { animation: vt-in .38s ease both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------- Masuk halaman ---------- */
+.topbar { animation: drop-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes drop-in { from { transform: translateY(-100%); } }
+
+/* garis emas progres scroll di atas layar */
+.scroll-progress {
+    position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 100;
+    transform-origin: 0 50%; transform: scaleX(0);
+    background: linear-gradient(90deg, #8f6420, #f3d27e, #c48f32);
+    box-shadow: 0 0 8px rgba(243, 210, 126, .8);
+    pointer-events: none;
+}
+
+/* ---------- Muncul saat di-scroll ---------- */
+.js-anim .reveal { opacity: 0; transform: translateY(26px) scale(.98); }
+.js-anim .reveal.is-in {
+    opacity: 1; transform: none;
+    transition: opacity .7s ease, transform .7s cubic-bezier(.2, .8, .2, 1);
+    transition-delay: calc(var(--i, 0) * 70ms);
+}
+.js-anim .reveal--left { transform: translateX(-34px); }
+.js-anim .reveal--right { transform: translateX(34px); }
+.js-anim .reveal--zoom { transform: scale(.9); }
+
+/* ---------- Menu atas ---------- */
+.nav a:not(.btn) { position: relative; }
+.nav a:not(.btn)::after {
+    content: ""; position: absolute; left: 50%; right: 50%; bottom: -4px; height: 2px;
+    background: linear-gradient(90deg, transparent, #f3d27e, transparent);
+    transition: left .3s ease, right .3s ease;
+}
+.nav a:not(.btn):hover::after { left: 0; right: 0; }
+.brand img { transition: transform .4s cubic-bezier(.2, .8, .2, 1), filter .3s; }
+.brand:hover img { transform: rotate(-3deg) scale(1.06); filter: drop-shadow(0 0 10px rgba(243, 210, 126, .7)); }
+
+/* ---------- Tombol: kilau emas + riak saat diklik ---------- */
+.btn { position: relative; overflow: hidden; isolation: isolate; }
+.btn::before {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; z-index: -1;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .55), transparent);
+    transform: skewX(-20deg); transition: left .6s ease;
+}
+.btn:hover::before { left: 120%; }
+.btn--gold { animation: gold-pulse 3.2s ease-in-out infinite; }
+@keyframes gold-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(233, 192, 106, 0); }
+    50% { box-shadow: 0 0 18px 2px rgba(233, 192, 106, .45); }
+}
+.ripple {
+    position: absolute; border-radius: 50%; pointer-events: none; z-index: -1;
+    background: rgba(255, 255, 255, .5); transform: scale(0); animation: ripple .65s ease-out forwards;
+}
+@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+
+/* ---------- Hero: langit, awan bergerak, papan melayang ---------- */
+.hero { position: relative; overflow: hidden; }
+.hero__inner { position: relative; z-index: 1; }
+.sky { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.sky__sun {
+    position: absolute; width: 340px; height: 340px; right: 18%; top: -120px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 236, 170, .7), rgba(255, 220, 140, .25) 40%, transparent 70%);
+    animation: sun 7s ease-in-out infinite;
+}
+@keyframes sun { 50% { transform: scale(1.12); opacity: .8; } }
+.cloud {
+    position: absolute; left: -260px; width: 220px; height: 64px; border-radius: 999px;
+    background: rgba(255, 252, 240, .82); filter: blur(1px);
+    box-shadow: 0 10px 22px rgba(120, 86, 40, .12);
+    animation: drift linear infinite; will-change: transform;
+}
+.cloud::before, .cloud::after {
+    content: ""; position: absolute; background: inherit; border-radius: 50%;
+}
+.cloud::before { width: 100px; height: 100px; left: 32px; top: -48px; }
+.cloud::after { width: 76px; height: 76px; left: 112px; top: -32px; }
+.cloud--1 { top: 12%; animation-duration: 62s; animation-delay: -8s; }
+.cloud--2 { top: 48%; animation-duration: 85s; animation-delay: -40s; transform: scale(.7); opacity: .7; }
+.cloud--3 { top: 76%; animation-duration: 70s; animation-delay: -22s; opacity: .55; }
+.cloud--4 { top: 30%; animation-duration: 110s; animation-delay: -75s; opacity: .45; }
+@keyframes drift {
+    from { transform: translateX(0) scale(var(--s, 1)); }
+    to { transform: translateX(calc(100vw + 520px)) scale(var(--s, 1)); }
+}
+.cloud--2 { --s: .7; } .cloud--3 { --s: .85; } .cloud--4 { --s: 1.25; }
+
+.hero__text > * { animation: rise .8s cubic-bezier(.2, .8, .2, 1) both; }
+.hero__text > :nth-child(1) { animation-delay: .15s; }
+.hero__text > :nth-child(2) { animation-delay: .3s; }
+.hero__text > :nth-child(3) { animation-delay: .45s; }
+.hero__text > :nth-child(4) { animation-delay: .6s; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+/* teks "Atas Langit" berkilau emas */
+.hero h1 span {
+    background: linear-gradient(100deg, #8f6420 0%, #c48f32 35%, #fff1b8 50%, #c48f32 65%, #8f6420 100%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 4.5s ease-in-out infinite;
+}
+@keyframes shimmer { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+
+.hero__board { perspective: 1000px; animation: rise 1s .35s cubic-bezier(.2, .8, .2, 1) both; }
+.hero__board img {
+    transform: rotate(1.5deg) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .25s ease-out, box-shadow .3s;
+    animation: float 6s ease-in-out infinite;
+}
+.hero__board:hover img { box-shadow: 0 24px 48px rgba(43, 26, 14, .4); }
+@keyframes float { 50% { translate: 0 -12px; } }
+
+/* kilauan kecil di sekitar judul */
+.sparkle {
+    position: absolute; width: 8px; height: 8px; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle, #fff6cf 0%, #f3d27e 40%, transparent 70%);
+    animation: twinkle 1.8s ease-in-out infinite;
+}
+.sparkle::before, .sparkle::after { content: ""; position: absolute; left: 50%; top: 50%; background: #fff3c4; border-radius: 2px; }
+.sparkle::before { width: 2px; height: 18px; margin: -9px 0 0 -1px; }
+.sparkle::after { width: 18px; height: 2px; margin: -1px 0 0 -9px; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+
+/* ---------- Kotak jenis kartu ---------- */
+.type-box { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s, border-color .35s; }
+.type-box:hover { transform: translateY(-6px); box-shadow: 0 16px 30px rgba(43, 26, 14, .22), 0 0 0 2px var(--c) inset; }
+.type-box h3 { transition: letter-spacing .35s; }
+.type-box:hover h3 { letter-spacing: .04em; }
+
+/* ---------- Kartu: miring 3D + kilau mengikuti mouse ---------- */
+.card-grid { perspective: 1200px; }
+.tile {
+    transform-style: preserve-3d; position: relative;
+    transition: transform .2s ease-out, box-shadow .3s !important;
+}
+.tile.is-tilting { transform: rotateX(var(--rx)) rotateY(var(--ry)) translateY(-6px) scale(1.02); box-shadow: 0 22px 40px rgba(43, 26, 14, .35); }
+.tile::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 250, 225, .55), transparent 45%);
+    mix-blend-mode: soft-light;
+}
+.tile.is-tilting::after { opacity: 1; }
+.tile__img img { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.tile:hover .tile__img img { transform: scale(1.07); }
+/* kartu langka (4-5 bintang) punya bingkai berkilau */
+.tile--rare { box-shadow: 0 0 0 2px rgba(201, 151, 59, .7), 0 6px 18px rgba(43, 26, 14, .2); }
+.tile--rare .tile__img { position: relative; }
+.tile--rare .tile__img::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 200, .55) 50%, transparent 65%);
+    background-size: 250% 100%; animation: foil 3.6s ease-in-out infinite;
+}
+@keyframes foil { 0% { background-position: 130% 0; } 60%, 100% { background-position: -30% 0; } }
+
+/* detail kartu: masuk dengan putaran */
+.detail__img { perspective: 1200px; }
+.detail__img img { animation: flip-in 1s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 50%; }
+@keyframes flip-in { from { opacity: 0; transform: rotateY(-75deg) scale(.9); } }
+.detail__info { animation: rise .8s .25s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* halaman Tentang */
+.steps__num { transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.steps > li:hover .steps__num { transform: rotate(-10deg) scale(1.15); }
+.member { transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+.member:hover { transform: translateY(-4px); }
+.member__avatar { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.member:hover .member__avatar { transform: rotate(360deg); }
+.team-logo { animation: float 6s ease-in-out infinite; }
+
+/* login & daftar */
+.auth__panel { animation: pop .7s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+
+/* ---------- Panel ---------- */
+.panel-nav a { transition: background .25s, color .25s, transform .25s; }
+.panel-nav a:hover { transform: translateY(-1px); }
+.panel-nav__api { animation: blink 2.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .55; } }
+.stat { transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+.stat:hover { transform: translateY(-4px); box-shadow: 0 14px 26px rgba(43, 26, 14, .2); }
+.stat__num { display: inline-block; }
+.stat__num.is-counting { animation: num-pop .35s ease; }
+@keyframes num-pop { 50% { transform: scale(1.12); } }
+
+/* baris tabel muncul bergantian */
+.table tbody tr { animation: row-in .45s ease both; }
+.table tbody tr:nth-child(2) { animation-delay: .04s; } .table tbody tr:nth-child(3) { animation-delay: .08s; }
+.table tbody tr:nth-child(4) { animation-delay: .12s; } .table tbody tr:nth-child(5) { animation-delay: .16s; }
+.table tbody tr:nth-child(6) { animation-delay: .2s; } .table tbody tr:nth-child(7) { animation-delay: .24s; }
+.table tbody tr:nth-child(8) { animation-delay: .28s; } .table tbody tr:nth-child(9) { animation-delay: .32s; }
+.table tbody tr:nth-child(n+10) { animation-delay: .36s; }
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
+.table tbody tr { transition: background .2s; }
+.table tbody tr:hover { background: rgba(233, 192, 106, .14); }
+
+/* grafik tumbuh */
+.chart__svg rect { transform-box: fill-box; transform-origin: 50% 100%; animation: grow-up .8s cubic-bezier(.2, .8, .2, 1) both; }
+.chart__svg rect:nth-of-type(odd) { animation-delay: .05s; }
+.chart__svg .chart__val { animation: fade .6s .6s both; }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes fade { from { opacity: 0; } }
+.donut__svg { animation: spin-in 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+.donut__svg path { transition: transform .25s; transform-origin: 90px 90px; }
+.donut__svg path:hover { transform: scale(1.05); }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-120deg) scale(.7); } }
+.donut__legend li { animation: row-in .5s ease both; }
+.donut__legend li:nth-child(2) { animation-delay: .1s; } .donut__legend li:nth-child(3) { animation-delay: .2s; }
+.hbar__fill, .bar__fill, .progress__fill { animation: grow-x 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes grow-x { from { width: 0; } }
+.hbar { transition: background .2s; border-radius: 6px; }
+.hbar:hover { background: rgba(192, 57, 43, .06); }
+
+/* badge profil */
+.pbadge { animation: pop .6s cubic-bezier(.2, .8, .2, 1) both; transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+.pbadge:nth-child(2) { animation-delay: .06s; } .pbadge:nth-child(3) { animation-delay: .12s; }
+.pbadge:nth-child(4) { animation-delay: .18s; } .pbadge:nth-child(5) { animation-delay: .24s; }
+.pbadge:nth-child(6) { animation-delay: .3s; } .pbadge:nth-child(7) { animation-delay: .36s; }
+.pbadge:nth-child(8) { animation-delay: .42s; } .pbadge:nth-child(9) { animation-delay: .48s; }
+.pbadge:hover { transform: translateY(-5px) rotate(-1deg); }
+.pbadge--earned { position: relative; overflow: hidden; }
+.pbadge--earned::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 250, 220, .75) 50%, transparent 65%);
+    background-size: 260% 100%; animation: foil 4.5s ease-in-out infinite;
+}
+.pbadge--earned .pbadge__icon { animation: medal 3s ease-in-out infinite; }
+.pbadge--earned:hover .pbadge__icon { animation: medal-spin .8s cubic-bezier(.2, .8, .2, 1); }
+@keyframes medal { 50% { box-shadow: 0 0 0 5px rgba(201, 151, 59, .25), 0 0 22px rgba(243, 210, 126, .8); } }
+@keyframes medal-spin { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+.pbadge:not(.pbadge--earned):hover .pbadge__icon { animation: shake .45s ease; }
+@keyframes shake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.profile-hero__avatar { animation: avatar 1s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes avatar { from { opacity: 0; transform: scale(.4) rotate(-40deg); } }
+.profile-rank__title { animation: rise .8s .3s both; }
+
+/* notifikasi */
+.toast { animation: toast-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(40px) scale(.95); } }
+
+/* footer */
+.footer__logos img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.footer__logos img:hover { transform: rotate(-8deg) scale(1.15); }
+
+/* ---------- Hormati pengaturan "kurangi gerakan" ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js-anim .reveal { opacity: 1 !important; transform: none !important; }
+    .cloud, .sparkle { display: none; }
+    @view-transition { navigation: none; }
+}
