@@ -1,0 +1,615 @@
+openapi: 3.0.3
+info:
+  title: Jejak di Atas Langit · REST API
+  version: 1.0.0
+  description: |
+    REST API untuk boardgame AR **Jejak di Atas Langit** (klien: Astacala · Tim 6CM 48-02).
+    Dipakai oleh aplikasi Unity (Android) dan panel web.
+
+    **Format respons seragam**
+
+    ```json
+    { "success": true, "message": "Teks untuk pengguna", "data": { }, "meta": { } }
+    ```
+
+    - `meta` hanya ada pada daftar berhalaman.
+    - Error validasi (422) menambahkan `errors: { field: ["pesan"] }`.
+
+    **Autentikasi:** login lewat `POST /login`, lalu kirim header
+    `Authorization: Bearer <token>`. Klik tombol **Authorize** di kanan atas untuk mencoba endpoint yang dikunci.
+
+    🔒 = perlu token · 👑 = khusus admin
+  contact:
+    name: Tim 6CM 48-02 · Telkom University
+servers:
+  - url: /api
+    description: Server ini
+tags:
+  - name: Info
+  - name: Auth
+    description: Daftar, masuk, keluar
+  - name: Kartu
+    description: Character, Item, Place, Action, Special, Clue
+  - name: Misi
+    description: Mission Card per Pos
+  - name: Sesi Permainan
+    description: Dikirim aplikasi mobile saat bermain
+  - name: Dashboard & Profil
+paths:
+  /:
+    get:
+      tags: [Info]
+      summary: Info API dan daftar endpoint
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /register:
+    post:
+      tags: [Auth]
+      summary: Daftar akun pemain baru (langsung dapat token)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name: { type: string, maxLength: 100, example: Raka Putra }
+                email: { type: string, format: email, example: raka@astacala.test }
+                password: { type: string, format: password, minLength: 8, example: rahasia123 }
+                password_confirmation: { type: string, format: password, example: rahasia123 }
+                device_name: { type: string, example: unity-android }
+      responses:
+        '201':
+          description: Akun dibuat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /login:
+    post:
+      tags: [Auth]
+      summary: Masuk dan dapatkan token Bearer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: pemain@astacala.test }
+                password: { type: string, format: password, example: password }
+                device_name: { type: string, example: swagger }
+      responses:
+        '200':
+          description: Berhasil masuk
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /me:
+    get:
+      tags: [Auth]
+      summary: Data akun yang sedang login 🔒
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Data akun
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/User' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /logout:
+    post:
+      tags: [Auth]
+      summary: Hapus token yang sedang dipakai 🔒
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /options:
+    get:
+      tags: [Info]
+      summary: Pilihan untuk dropdown (jenis kartu, kategori misi, peran, status, ending)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /card-types:
+    get:
+      tags: [Kartu]
+      summary: Jenis kartu beserta jumlahnya
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /cards:
+    get:
+      tags: [Kartu]
+      summary: Daftar kartu (berhalaman)
+      parameters:
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/CardType' }
+        - { name: q, in: query, description: Cari nama atau deskripsi, schema: { type: string } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar kartu
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Card' } }
+                      meta: { $ref: '#/components/schemas/PageMeta' }
+    post:
+      tags: [Kartu]
+      summary: Tambah kartu (bisa upload gambar) 👑
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CardInput' }
+          application/json:
+            schema: { $ref: '#/components/schemas/CardInput' }
+      responses:
+        '201': { $ref: '#/components/responses/CardOne' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /cards/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Kartu]
+      summary: Detail kartu
+      responses:
+        '200': { $ref: '#/components/responses/CardOne' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Kartu]
+      summary: Ubah kartu 👑
+      description: Untuk upload gambar baru, kirim `POST` multipart dengan field `_method=PUT`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardInput' }
+      responses:
+        '200': { $ref: '#/components/responses/CardOne' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Kartu]
+      summary: Hapus kartu 👑
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /missions:
+    get:
+      tags: [Misi]
+      summary: Daftar misi (berhalaman)
+      parameters:
+        - { name: category, in: query, schema: { type: string, enum: [gunung, puzzle, misteri] } }
+        - { name: active, in: query, description: '1 = hanya misi aktif', schema: { type: integer, enum: [0, 1] } }
+        - { name: q, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar misi
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Mission' } }
+                      meta: { $ref: '#/components/schemas/PageMeta' }
+    post:
+      tags: [Misi]
+      summary: Tambah misi 👑
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MissionInput' }
+      responses:
+        '201': { $ref: '#/components/responses/MissionOne' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /missions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Misi]
+      summary: Detail misi
+      responses:
+        '200': { $ref: '#/components/responses/MissionOne' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Misi]
+      summary: Ubah misi 👑
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MissionInput' }
+      responses:
+        '200': { $ref: '#/components/responses/MissionOne' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Misi]
+      summary: Hapus misi 👑
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /sessions:
+    get:
+      tags: [Sesi Permainan]
+      summary: Riwayat sesi 🔒 (admin semua, pemain miliknya)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [berjalan, selesai, gagal] } }
+        - { name: q, in: query, description: Cari kode sesi atau nama regu, schema: { type: string } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar sesi
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Session' } }
+                      meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Sesi Permainan]
+      summary: Mulai sesi baru (dari aplikasi mobile) 🔒
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SessionInput' }
+            example:
+              team_name: Regu Elang
+              players: [{ name: Raka, role: pathfinder }, { name: Sinta, role: quartermaster }]
+              stamina: 12
+      responses:
+        '201': { $ref: '#/components/responses/SessionOne' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /sessions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Sesi Permainan]
+      summary: Detail sesi + hasil misi 🔒 (pemilik/admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/SessionOne' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Sesi Permainan]
+      summary: Perbarui sesi (pos, stamina, clue, status, ending) 🔒
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SessionInput' }
+            example: { current_pos: 3, stamina: 8, clues_collected: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/SessionOne' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Sesi Permainan]
+      summary: Hapus sesi 👑
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /sessions/{id}/results:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Sesi Permainan]
+      summary: Kirim hasil satu misi 🔒
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                mission_id: { type: integer, example: 1 }
+                status: { type: string, enum: [berhasil, gagal, dilewati] }
+                score: { type: integer, minimum: 0, maximum: 1000, example: 100 }
+                stamina_change: { type: integer, minimum: -20, maximum: 20, example: -1 }
+                clue_found: { type: boolean, example: true }
+                notes: { type: string, maxLength: 1000 }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /results/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Sesi Permainan]
+      summary: Hapus satu hasil misi 👑
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dashboard:
+    get:
+      tags: [Dashboard & Profil]
+      summary: Ringkasan + data grafik 🔒
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: days, in: query, description: Rentang grafik sesi per hari (7–60), schema: { type: integer, default: 14 } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /profile:
+    get:
+      tags: [Dashboard & Profil]
+      summary: Profil, statistik, gelar & badge pemain yang login 🔒
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/{id}/profile:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Dashboard & Profil]
+      summary: Profil pemain lain 👑
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token dari `POST /login` atau `POST /register`.
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, example: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PerPage: { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
+
+  responses:
+    Ok:
+      description: Berhasil
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    CardOne:
+      description: Satu kartu
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - properties: { data: { $ref: '#/components/schemas/Card' } }
+    MissionOne:
+      description: Satu misi
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - properties: { data: { $ref: '#/components/schemas/Mission' } }
+    SessionOne:
+      description: Satu sesi
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - properties: { data: { $ref: '#/components/schemas/Session' } }
+    Unauthorized:
+      description: Token tidak ada atau sudah tidak berlaku
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, message: Belum login atau token tidak valid. }
+    Forbidden:
+      description: Tidak punya akses (misalnya bukan admin)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Data tidak valid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            message: Data yang dikirim tidak valid.
+            errors: { email: [Email atau password salah.] }
+    TooManyRequests:
+      description: Terlalu banyak percobaan (maks. 10 per menit)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string, example: Berhasil. }
+        data: {}
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+    PageMeta:
+      type: object
+      properties:
+        current_page: { type: integer, example: 1 }
+        last_page: { type: integer, example: 3 }
+        per_page: { type: integer, example: 15 }
+        total: { type: integer, example: 41 }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        is_admin: { type: boolean }
+        role: { type: string, enum: [admin, pemain] }
+    AuthResponse:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - properties:
+            data:
+              type: object
+              properties:
+                user: { $ref: '#/components/schemas/User' }
+                token: { type: string, example: 12|q8XG3... }
+                token_type: { type: string, example: Bearer }
+    CardType:
+      type: string
+      enum: [character, item, place, action, special, clue]
+    Card:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { $ref: '#/components/schemas/CardType' }
+        type_label: { type: string, example: Item Card }
+        name: { type: string, example: Sepatu Gunung Kilat }
+        rarity: { type: integer, nullable: true, minimum: 1, maximum: 5 }
+        description: { type: string }
+        ability: { type: string, nullable: true }
+        effect: { type: string, nullable: true }
+        stamina_cost: { type: integer, nullable: true }
+        clue_number: { type: integer, nullable: true }
+        image_url: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CardInput:
+      type: object
+      required: [type, name, description]
+      properties:
+        type: { $ref: '#/components/schemas/CardType' }
+        name: { type: string, maxLength: 100 }
+        rarity: { type: integer, minimum: 1, maximum: 5 }
+        description: { type: string, maxLength: 2000 }
+        ability: { type: string, maxLength: 100 }
+        effect: { type: string, maxLength: 2000 }
+        stamina_cost: { type: integer, minimum: 0, maximum: 10 }
+        clue_number: { type: integer, minimum: 1, maximum: 3 }
+        image: { type: string, format: binary, description: 'jpg/png/webp, maks. 2 MB' }
+    Mission:
+      type: object
+      properties:
+        id: { type: integer }
+        pos: { type: integer, example: 1 }
+        title: { type: string, example: Persiapan di Base Camp }
+        category: { type: string, enum: [gunung, puzzle, misteri] }
+        category_label: { type: string }
+        ar_type: { type: string, nullable: true, enum: [objek_visual, multimedia, adegan, dunia_360, penanda_multi, foto_bingkai] }
+        ar_type_label: { type: string, nullable: true }
+        description: { type: string }
+        objective: { type: string, nullable: true }
+        reward: { type: string, nullable: true }
+        stamina_cost: { type: integer }
+        gives_clue: { type: boolean }
+        is_active: { type: boolean }
+        card_id: { type: integer, nullable: true }
+        clue_card_id: { type: integer, nullable: true }
+    MissionInput:
+      type: object
+      required: [pos, title, category, description]
+      properties:
+        pos: { type: integer, minimum: 0, maximum: 50 }
+        title: { type: string, maxLength: 100 }
+        category: { type: string, enum: [gunung, puzzle, misteri] }
+        ar_type: { type: string, enum: [objek_visual, multimedia, adegan, dunia_360, penanda_multi, foto_bingkai] }
+        description: { type: string, maxLength: 2000 }
+        objective: { type: string, maxLength: 2000 }
+        reward: { type: string, maxLength: 1000 }
+        stamina_cost: { type: integer, minimum: 0, maximum: 10 }
+        gives_clue: { type: boolean }
+        card_id: { type: integer }
+        clue_card_id: { type: integer, description: Harus kartu berjenis clue }
+        is_active: { type: boolean }
+    Player:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 50 }
+        role: { type: string, enum: [pathfinder, quartermaster, chronicler, raka_pratama] }
+    Session:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, example: SES-7K2Q9A }
+        team_name: { type: string, nullable: true }
+        players: { type: array, items: { $ref: '#/components/schemas/Player' } }
+        status: { type: string, enum: [berjalan, selesai, gagal] }
+        ending: { type: string, nullable: true, enum: [good, neutral, bad] }
+        current_pos: { type: integer }
+        stamina: { type: integer }
+        clues_collected: { type: integer, minimum: 0, maximum: 3 }
+        results_count: { type: integer }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+        notes: { type: string, nullable: true }
+    SessionInput:
+      type: object
+      properties:
+        team_name: { type: string, maxLength: 100 }
+        players: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/Player' } }
+        status: { type: string, enum: [berjalan, selesai, gagal] }
+        ending: { type: string, enum: [good, neutral, bad] }
+        current_pos: { type: integer, minimum: 0, maximum: 50 }
+        stamina: { type: integer, minimum: 0, maximum: 100 }
+        clues_collected: { type: integer, minimum: 0, maximum: 3 }
+        notes: { type: string, maxLength: 2000 }

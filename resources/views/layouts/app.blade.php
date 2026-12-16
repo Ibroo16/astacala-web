@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/animations.css') }}?v={{ filemtime(public_path('css/animations.css')) }}">
     <script src="{{ asset('js/animations.js') }}?v={{ filemtime(public_path('js/animations.js')) }}" defer></script>
+    <script src="{{ asset('js/palette.js') }}?v={{ filemtime(public_path('js/palette.js')) }}" defer></script>
 </head>
 <body class="@yield('body_class')">
 @include('partials.loader')
@@ -54,6 +55,11 @@
 
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Buka menu">
         <label for="nav-toggle" class="nav-burger"><span></span><span></span><span></span></label>
+
+        <button type="button" class="cmdk-trigger" data-cmdk-open aria-label="Cari (Ctrl+K)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span class="cmdk-trigger__label">Cari…</span><kbd data-cmdk-key>Ctrl K</kbd>
+        </button>
 
         <nav class="nav">
             <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
@@ -96,10 +102,12 @@
             <img src="{{ asset('images/logo-astacala.png') }}" alt="Astacala">
             <img src="{{ asset('images/logo-tim.png') }}" alt="Tim 6CM 48-02" class="round">
         </div>
-        <p>Boardgame <strong>Jejak di Atas Langit</strong> &middot; dibuat untuk Astacala &middot; Tim 6CM 48-02</p>
+        <p>Boardgame <strong>Jejak di Atas Langit</strong> &middot; dibuat untuk Astacala &middot; Tim 6CM 48-02
+            &middot; <a href="{{ route('api.docs') }}" class="footer__link">Dokumentasi API</a></p>
     </div>
 </footer>
 
+@include('partials.palette-data')
 @stack('scripts')
 </body>
 </html>

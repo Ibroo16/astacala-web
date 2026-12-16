@@ -76,7 +76,11 @@
             const missions = body.data || [];
             if (!missions.length) { box.innerHTML = '<p class="muted center table-msg">Belum ada misi aktif.</p>'; return; }
             const map = JejakMap.render(box, { image: @json(asset('images/board.jpg')), missions, onSelect: showInfo });
-            map.select(map.positions[0]);
+            // /peta#pos-3 (dari pencarian Ctrl+K) langsung membuka Pos 3
+            const m = location.hash.match(/^#pos-(\d+)$/);
+            const first = m && map.positions.includes(Number(m[1])) ? Number(m[1]) : map.positions[0];
+            map.select(first);
+            if (m) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
         })
         .catch(() => { box.innerHTML = '<p class="error center table-msg">Peta gagal dimuat. Coba muat ulang halaman.</p>'; });
 })();

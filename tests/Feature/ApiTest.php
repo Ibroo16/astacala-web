@@ -298,6 +298,51 @@ class ApiTest extends TestCase
         $this->assertSame('Jejak di Atas Langit', $manifest['name']);
     }
 
+    public function test_swagger_docs_page_and_spec(): void
+    {
+        $this->get('/api/docs')->assertOk()
+            ->assertSee('vendor/swagger-ui/swagger-ui-bundle.js', false)
+            ->assertSee('docs/openapi.yaml', false);
+        $this->assertFileExists(public_path('vendor/swagger-ui/swagger-ui-bundle.js'));
+        $this->getJson('/api')->assertOk()->assertJsonPath('data.documentation', url('/api/docs'));
+    }
+
+    /** Setiap endpoint di routes/api.php wajib ada di dokumentasi OpenAPI */
+    public function test_every_api_route_is_documented(): void
+    {
+        $spec = file_get_contents(public_path('docs/openapi.yaml'));
+        preg_match_all('/^  (\/[^:\s]*):\s*$/m', $spec, $m);
+        $documented = array_map(fn ($p) => preg_replace('/\{[^}]+\}/', '{}', $p), $m[1]);
+
+        $missing = [];
+        foreach (app('router')->getRoutes() as $route) {
+            $uri = $route->uri();
+            if (! str_starts_with($uri, 'api') || $uri === 'api/docs' || str_starts_with($uri, 'api/sanctum')) {
+                continue;
+            }
+            $path = '/' . ltrim(substr($uri, 3), '/');
+            $path = preg_replace('/\{[^}]+\}/', '{}', $path);
+            if (! in_array($path, $documented, true)) {
+                $missing[] = $path;
+            }
+        }
+        $this->assertSame([], array_values(array_unique($missing)), 'Endpoint belum didokumentasikan di public/docs/openapi.yaml');
+    }
+
+    public function test_command_palette_data_is_on_every_page(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('id="palette-data"', $html);
+        $this->assertStringContainsString('data-cmdk-open', $html);
+        preg_match('/<script type="application\/json" id="palette-data">(.*?)<\/script>/s', $html, $m);
+        $data = json_decode($m[1], true);
+        $this->assertSame(url('/api'), $data['api']);
+        $titles = array_column($data['pages'], 'title');
+        $this->assertContains('Peta Jalur', $titles);
+        $this->assertContains('Masuk', $titles);
+        $this->assertNotContains('Kelola Misi', $titles);
+    }
+
     public function test_logout_revokes_token(): void
     {
         $t = $this->token('pemain@astacala.test');

@@ -19,7 +19,8 @@ class InfoController extends Controller
             'status'        => 'online',
             'base_url'      => $base,
             'auth'          => 'Bearer token dari POST /api/login (Laravel Sanctum)',
-            'documentation' => 'API.md di repository',
+            'documentation' => url('/api/docs'),
+            'openapi'       => asset('docs/openapi.yaml'),
             'endpoints'     => [
                 ['method' => 'POST',         'path' => '/api/register',               'akses' => 'publik',         'keterangan' => 'Daftar akun pemain, dapat token'],
                 ['method' => 'POST',         'path' => '/api/login',                  'akses' => 'publik',         'keterangan' => 'Login, dapat token'],

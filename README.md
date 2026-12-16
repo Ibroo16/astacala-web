@@ -1,166 +1,264 @@
-# Jejak di Atas Langit — Web Admin + REST API (Laravel + MySQL)
+<div align="center">
 
-Aplikasi web untuk boardgame AR **Jejak di Atas Langit** (klien: Astacala, Tim 6CM 48-02,
-Pemrograman Web Interaktif 2). Satu database dipakai bersama oleh **web admin** dan
-**aplikasi mobile AR**, sehingga data selalu sinkron.
+<img src="public/images/logo-jejak.png" alt="Jejak di Atas Langit" width="300">
+
+# Jejak di Atas Langit
+
+**Web + REST API untuk boardgame AR petualangan pendakian**<br>
+Klien: **Astacala** · Tim **6CM 48-02** · Pemrograman Web Interaktif 2 · Telkom University
+
+[![Tests](https://github.com/Ibroo16/astacala-web/actions/workflows/tests.yml/badge.svg)](https://github.com/Ibroo16/astacala-web/actions/workflows/tests.yml)
+![PHP](https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-6BA539?logo=openapiinitiative&logoColor=white)
+![Unity](https://img.shields.io/badge/Unity-Vuforia%20AR-000000?logo=unity&logoColor=white)
+
+[**Demo**](http://kelompok25.202.10.47.91.sslip.io) ·
+[**Dokumentasi API (Swagger)**](http://kelompok25.202.10.47.91.sslip.io/api/docs) ·
+[**Cara Bermain**](http://kelompok25.202.10.47.91.sslip.io/cara-bermain)
+
+<img src="docs/screenshots/beranda.jpg" alt="Halaman beranda" width="860">
+
+</div>
+
+---
+
+## Daftar Isi
+
+- [Tentang Proyek](#tentang-proyek)
+- [Fitur](#fitur)
+- [Arsitektur](#arsitektur)
+- [Tangkapan Layar](#tangkapan-layar)
+- [Teknologi](#teknologi)
+- [Menjalankan di Laptop](#menjalankan-di-laptop)
+- [REST API](#rest-api)
+- [Tes Otomatis & CI](#tes-otomatis--ci)
+- [Deploy ke Server](#deploy-ke-server)
+- [Struktur Proyek](#struktur-proyek)
+- [Tim](#tim)
+
+## Tentang Proyek
+
+**Jejak di Atas Langit** adalah boardgame kooperatif tentang satu regu pendaki yang naik dari perkemahan ke kawah
+Puncak Abadi sambil mengungkap misteri pendaki yang hilang. Kartu fisik dipindai dengan **aplikasi AR (Unity + Vuforia)**,
+dan setiap hasil misi dikirim ke **REST API** di proyek ini. Web menampilkan galeri kartu, peta jalur, statistik,
+serta panel admin untuk mengelola semua data. Satu database dipakai bersama oleh web dan aplikasi mobile, jadi datanya selalu sinkron.
 
 ## Fitur
 
-**Web (Laravel)**
-- Halaman publik: Beranda, Galeri Kartu, Tentang
-- Login & Daftar. Peran: **Admin** (kelola data) dan **Pemain** (lihat sesinya sendiri)
-- **Panel Admin**. Semua data dibaca, ditambah, diubah, dan dihapus **melalui REST API** (`public/js/panel.js`):
-  - Dashboard ringkasan: jumlah misi, kartu, dan sesi; grafik hasil sesi & ending
-  - Tabel misi + form tambah/ubah + tombol hapus
-  - Tabel kartu + form tambah/ubah (upload gambar) + tombol hapus
-  - Riwayat sesi dan hasil permainan dari mobile (detail per sesi, ubah status, hapus)
+**Untuk pemain**
+- 🃏 **Galeri kartu** (Character, Item, Place, Action, Special, Clue) dengan efek miring 3D dan kilau foil untuk kartu langka
+- 🗺️ **Peta jalur interaktif**: klik setiap Pos di papan untuk melihat misinya
+- 📖 **Cara Bermain** plus unduhan **buku panduan PDF** dan **APK Android**
+- 🏅 **Profil pemain**: statistik pribadi, 9 badge pencapaian, dan gelar (Pendaki Pemula sampai Legenda Gunung)
+- 🧭 **Jejak perjalanan**: rute regu digambar di atas papan pada detail setiap sesi
 
-**REST API** (token Laravel Sanctum). Dokumentasi lengkap: [`API.md`](API.md)
-- Login & token untuk mobile dan web
-- CRUD misi dan CRUD kartu (ubah/hapus khusus admin)
-- Sesi permainan dan hasil misi dari mobile
-- Validasi input, respons JSON seragam `{ success, message, data }`
-- Kode status jelas: 200, 201, 401, 403, 404, 422
+**Untuk admin**
+- 📊 **Dashboard** dengan grafik SVG: sesi per hari, sebaran ending, misi paling sering gagal
+- ✏️ **CRUD misi & kartu** (termasuk upload gambar). Semua operasi berjalan **lewat REST API** dari JavaScript
+- 🎮 **Riwayat sesi** dari aplikasi mobile: ubah status, ending, pos, stamina, dan hapus hasil
 
-**Data awal:** 21 kartu dengan gambar (termasuk 3 Story/Clue Card), 9 misi contoh (pos 1–9), 3 sesi contoh.
+**Pengalaman pengguna**
+- ⌘ **Command palette** (`Ctrl+K` / `⌘K` / `/`): cari kartu, misi, halaman, dan aksi dari mana saja
+- ✨ **Animasi**: awan bergerak, elemen muncul saat scroll, angka menghitung naik, transisi antarhalaman, dan layar loading saat koneksi lambat (otomatis mati jika pengguna memilih *kurangi gerakan*)
+- 📱 **Responsif** di HP, ikon aplikasi (*Add to Home Screen*), dan pratinjau link untuk WhatsApp/media sosial
 
-**Story/Clue Card:** jenis kartu kelima (`clue`) dengan urutan 1–3. Setiap misi bisa menautkan satu Clue Card
-(Panel Admin → Misi → *Story/Clue Card yang didapat*). Detail sesi menampilkan Clue Card yang sudah terkumpul.
+**Teknis**
+- 🔐 Autentikasi token **Laravel Sanctum**, peran **admin** dan **pemain**, rate limit login
+- 📦 Respons JSON **seragam** `{ success, message, data, meta }` untuk semua endpoint, termasuk error
+- 📚 **Dokumentasi OpenAPI 3 + Swagger UI** di `/api/docs`, endpoint bisa langsung dicoba dari browser
+- ✅ **29 tes otomatis** dan **GitHub Actions** di setiap push
 
-## Akun Bawaan
+## Arsitektur
 
-| Email                  | Password   | Peran  |
-|------------------------|------------|--------|
-| admin@astacala.test    | `password` | Admin  |
-| pemain@astacala.test   | `password` | Pemain |
+```mermaid
+flowchart LR
+    subgraph Mobile["📱 Aplikasi AR (Unity + Vuforia)"]
+        U1[Scan kartu & papan]
+        U2[JejakApi.cs<br/>GameSessionManager.cs]
+    end
 
-Di server, **ganti password admin** (lihat bagian Server). Akun dari halaman Daftar atau
-`POST /api/register` selalu menjadi **pemain**. Untuk menjadikan anggota tim sebagai admin:
+    subgraph Web["🌐 Browser"]
+        W1[Halaman publik<br/>Blade]
+        W2[Panel admin<br/>panel.js]
+        W3[Swagger UI<br/>/api/docs]
+    end
 
-```bash
-php artisan user:admin email@anggota.com            # jadikan admin
-php artisan user:admin email@anggota.com --remove   # kembalikan jadi pemain
+    subgraph Server["🖥️ Laravel 12"]
+        R[REST API /api<br/>Sanctum Bearer token]
+        C[Controllers + Resources<br/>validasi & JSON seragam]
+        M[(MySQL)]
+    end
+
+    U1 --> U2 -- "JSON + Bearer token" --> R
+    W2 -- "fetch() + Bearer token" --> R
+    W3 -- "Try it out" --> R
+    W1 --> C
+    R --> C --> M
 ```
 
-## Kebutuhan
+Panel admin sengaja **tidak** memakai controller web biasa. Halaman panel hanya kerangka, lalu `public/js/panel.js`
+membaca dan mengubah data lewat REST API yang **sama persis** dengan yang dipakai aplikasi mobile.
 
-- PHP 8.2 atau lebih baru
-- Composer
-- MySQL / MariaDB
+## Tangkapan Layar
+
+| Dashboard & grafik | Profil & badge |
+|---|---|
+| <img src="docs/screenshots/dashboard-grafik.jpg" alt="Dashboard admin dengan grafik"> | <img src="docs/screenshots/profil-badge.jpg" alt="Profil pemain dengan badge"> |
+| **Peta jalur interaktif** | **Command palette (Ctrl+K)** |
+| <img src="docs/screenshots/peta-jalur.jpg" alt="Peta jalur interaktif"> | <img src="docs/screenshots/command-palette.jpg" alt="Command palette"> |
+| **Dokumentasi API (Swagger)** | **Galeri kartu** |
+| <img src="docs/screenshots/swagger-api.jpg" alt="Swagger UI"> | <img src="docs/screenshots/galeri-kartu.jpg" alt="Galeri kartu"> |
+| **Cara bermain & unduhan** | **Jejak perjalanan regu** |
+| <img src="docs/screenshots/cara-bermain.jpg" alt="Halaman cara bermain"> | <img src="docs/screenshots/jejak-sesi.jpg" alt="Jejak perjalanan regu di peta"> |
+
+## Teknologi
+
+| Bagian | Teknologi |
+|---|---|
+| Backend | PHP 8.2+, Laravel 12, Laravel Sanctum |
+| Database | MySQL / MariaDB (produksi), SQLite in-memory (tes) |
+| Frontend | Blade, CSS tanpa framework, JavaScript vanilla (tanpa jQuery/React), grafik SVG buatan sendiri |
+| Dokumentasi API | OpenAPI 3.0 + Swagger UI (disimpan lokal di `public/vendor/swagger-ui`) |
+| Mobile | Unity, Vuforia Engine, `UnityWebRequest` |
+| Kualitas | PHPUnit (29 tes), GitHub Actions, validasi spesifikasi OpenAPI |
 
 ## Menjalankan di Laptop
 
+**Kebutuhan:** PHP 8.2+, Composer, MySQL/MariaDB.
+
 ```bash
+git clone https://github.com/Ibroo16/astacala-web.git
+cd astacala-web
 composer install
-cp .env.example .env          # Windows CMD: copy .env.example .env
+cp .env.example .env            # Windows CMD: copy .env.example .env
 php artisan key:generate
-# buat database kosong "astacala" di phpMyAdmin / TablePlus
+# buat database kosong "astacala", lalu sesuaikan DB_* di .env
 php artisan migrate --seed
 php artisan serve
 ```
 
-Buka http://127.0.0.1:8000, lalu masuk sebagai admin → menu **Panel Admin**.
+Buka http://127.0.0.1:8000. Tekan **Ctrl+K** untuk mencari apa saja.
 
-> Mengulang database dari nol: `php artisan migrate:fresh --seed`
+| Email | Password | Peran |
+|---|---|---|
+| `admin@astacala.test` | `password` | Admin |
+| `pemain@astacala.test` | `password` | Pemain |
 
-## Server Kelompok (kelompok25)
+> ⚠️ Di server, **ganti password admin** setelah deploy. Akun yang mendaftar sendiri selalu menjadi pemain;
+> jadikan admin dengan `php artisan user:admin email@anggota.com` (`--remove` untuk mencabut).
 
-Web: http://kelompok25.202.10.47.91.sslip.io · API: http://kelompok25.202.10.47.91.sslip.io/api
+## REST API
 
-Setelah `git push` dari laptop, di server:
+Dokumentasi interaktif: **`/api/docs`** (Swagger UI) · spesifikasi: [`public/docs/openapi.yaml`](public/docs/openapi.yaml) ·
+penjelasan tambahan: [`API.md`](API.md) · koleksi Postman: [`postman/`](postman)
 
-```bash
-update-github
-cd <folder proyek di server>
-php artisan migrate --force      # tambah tabel baru (aman, data lama tidak hilang)
-php artisan db:seed --force      # isi misi & data contoh; aman diulang
-php artisan optimize:clear
+```http
+POST /api/login
+Content-Type: application/json
+
+{ "email": "pemain@astacala.test", "password": "password", "device_name": "unity-android" }
 ```
 
-`db:seed` aman dijalankan berulang kali: password admin yang sudah diganti, serta kartu
-dan misi yang sudah diedit, **tidak ditimpa**. Sesi contoh hanya diisi kalau tabel sesi masih kosong.
-
-Ganti password admin di server:
-
-```bash
-php artisan tinker --execute="App\Models\User::where('email','admin@astacala.test')->update(['password'=>bcrypt('PASSWORD_BARU')]);"
+```json
+{
+  "success": true,
+  "message": "Login berhasil.",
+  "data": { "user": { "id": 2, "name": "Pemain Demo", "role": "pemain" }, "token": "12|q8XG3...", "token_type": "Bearer" }
+}
 ```
 
-## Tes Otomatis
+| Kelompok | Endpoint utama |
+|---|---|
+| Auth | `POST /register` · `POST /login` · `GET /me` · `POST /logout` |
+| Kartu | `GET /cards` · `GET /cards/{id}` · `POST/PUT/DELETE /cards` 👑 |
+| Misi | `GET /missions` · `GET /missions/{id}` · `POST/PUT/DELETE /missions` 👑 |
+| Sesi (mobile) | `POST /sessions` · `PATCH /sessions/{id}` · `POST /sessions/{id}/results` |
+| Statistik | `GET /dashboard` · `GET /profile` · `GET /users/{id}/profile` 👑 |
+
+Kode status yang dipakai: `200`, `201`, `401`, `403`, `404`, `422`, `429`. 👑 = khusus admin.
+
+## Tes Otomatis & CI
 
 ```bash
 php artisan test
 ```
 
-13 tes REST API: login & token, 401/403/404/422, CRUD misi & kartu (termasuk upload gambar),
-alur sesi dari mobile, hak akses admin vs pemain, dan keamanan seeder.
+**29 tes / 267 assertion**:
+- autentikasi dan hak akses (401/403), validasi (422), serta CRUD dengan upload gambar
+- alur sesi dari mobile dan perhitungan badge profil
+- data grafik dashboard serta halaman publik, favicon, dan pratinjau link
+- **setiap route di `routes/api.php` wajib tercatat di `openapi.yaml`**, sehingga dokumentasi tidak pernah tertinggal dari kode
 
-## Struktur File Penting
+Setiap `git push` ke `main` dan setiap pull request menjalankan [GitHub Actions](.github/workflows/tests.yml):
+
+- PHPUnit di **PHP 8.2 dan 8.3**
+- cek sintaks semua file JavaScript
+- validasi spesifikasi OpenAPI
+
+## Deploy ke Server
+
+Server kelompok: http://kelompok25.202.10.47.91.sslip.io
+
+```bash
+# di laptop
+git push
+
+# di server
+update-github
+cd ~/api
+php artisan migrate --force
+php artisan db:seed --force      # aman diulang: data yang sudah diedit tidak ditimpa
+php artisan optimize:clear
+```
+
+**APK Android** terlalu besar untuk GitHub (lebih dari 100 MB). Unggah langsung ke server:
+
+```bash
+scp JejakDiAtasLangit.apk kelompok25@202.10.47.91:~/api/public/downloads/JejakDiAtasLangit.apk
+```
+
+Sebagai alternatif, isi `JEJAK_APK_URL=` di `.env` dengan link Google Drive.
+
+## Struktur Proyek
 
 ```
 app/
-  Http/Controllers/
-    Api/AuthController.php           -> register, login, me, logout (token)
-    Api/DashboardController.php      -> ringkasan jumlah misi, kartu, sesi
-    Api/MissionController.php        -> CRUD misi
-    Api/CardController.php           -> CRUD kartu
-    Api/GameSessionController.php    -> sesi permainan dari mobile
-    Api/MissionResultController.php  -> hasil misi per sesi
-    Api/OptionsController.php        -> pilihan dropdown (kategori, jenis AR, peran, ...)
-    Concerns/ApiResponse.php         -> format JSON seragam { success, message, data }
-    Concerns/ManagesCards.php        -> validasi & upload gambar kartu
-    PanelController.php              -> halaman panel (kerangka; data lewat API)
-    AuthController.php               -> login, daftar, logout (web)
-    CardController.php               -> galeri kartu publik
-  Http/Middleware/
-    EnsureUserIsAdmin.php            -> hanya admin (403)
-    EnsureApiToken.php               -> buat token API untuk user yang login di web
-  Http/Resources/                    -> bentuk JSON kartu, misi, sesi, hasil, user
-  Models/ Card, Mission, GameSession, MissionResult, User
-bootstrap/app.php                    -> format JSON untuk semua error di /api/*
-database/migrations/                 -> tabel cards, missions, game_sessions, mission_results, is_admin
-database/seeders/                    -> data awal (aman diulang)
-routes/web.php                       -> halaman web & panel
-routes/api.php                       -> REST API
-routes/console.php                   -> perintah php artisan user:admin
-resources/views/panel/               -> tampilan panel admin
-public/js/panel.js                   -> JavaScript panel: semua Read/Create/Update/Delete lewat API
-tests/Feature/ApiTest.php            -> tes otomatis REST API
-postman/                             -> koleksi Postman
+  Http/Controllers/Api/       REST API: Auth, Card, Mission, GameSession, MissionResult, Dashboard, Profile, Info
+  Http/Controllers/           halaman web: Page (peta, cara bermain), Card (galeri), Panel, Auth
+  Http/Controllers/Concerns/  ApiResponse (JSON seragam), ManagesCards (validasi + upload)
+  Http/Resources/             bentuk JSON setiap model
+  Support/PlayerProfile.php   statistik pemain, badge, dan gelar
+bootstrap/app.php             format JSON untuk semua error di /api/*
+config/jejak.php              link APK & buku panduan
+database/                     migrasi + seeder (aman diulang)
+public/
+  docs/openapi.yaml           spesifikasi OpenAPI 3
+  js/panel.js                 panel admin (CRUD lewat API) + grafik SVG
+  js/palette.js               command palette Ctrl+K
+  js/trailmap.js              peta jalur interaktif
+  js/animations.js            animasi scroll, kartu 3D, hitung angka
+  downloads/                  buku panduan PDF (+ APK, tidak di Git)
+resources/views/              Blade: halaman publik, panel, Swagger, loader
+routes/api.php · routes/web.php
+tests/Feature/ApiTest.php     29 tes otomatis
+.github/workflows/tests.yml   CI GitHub Actions
 ```
 
-## Tabel Database
+**Tabel database:** `users` (dengan `is_admin`) · `cards` · `missions` · `game_sessions` · `mission_results` · `personal_access_tokens`
 
-| Tabel              | Isi                                                                                          |
-|--------------------|----------------------------------------------------------------------------------------------|
-| `users`            | akun; kolom `is_admin` membedakan admin dan pemain                                           |
-| `cards`            | kartu Character / Item / Place / Action / Story-Clue (`clue_number` 1–3 untuk clue)           |
-| `missions`         | misi per pos: kategori (gunung / puzzle / misteri), jenis AR, cerita, cara selesai, hadiah, stamina, clue, kartu terkait, Clue Card (`clue_card_id`), aktif |
-| `game_sessions`    | sesi dari mobile: kode, regu, pemain + peran, status, ending, pos, stamina, clue, waktu       |
-| `mission_results`  | hasil tiap misi dalam sesi: berhasil / gagal / dilewati, skor, perubahan stamina, clue       |
+## Tim
 
-## Halaman Web
+| Nama | NIM | Peran |
+|---|---|---|
+| Fairuz Mohammad Yafi | 707082430002 | Desain Boardgame |
+| Naufal Naqajiwa Mulian | 707082400038 | Desain Kartu |
+| Andika Setia Pambudi | 707082400081 | Desain Kartu |
+| Malik Ibrahim | 707082400100 | Pemrograman Web |
+| Muhamad Nuriza Ali | 707082400045 | Pemrograman Web |
+| Benediktus Evan Saputra | 707082400015 | Aplikasi Mobile |
 
-| URL                         | Isi                                   | Akses         |
-|-----------------------------|---------------------------------------|---------------|
-| `/`                         | Beranda                               | publik        |
-| `/cards`, `/cards/{id}`     | Galeri & detail kartu                 | publik        |
-| `/about`                    | Tentang                               | publik        |
-| `/login`, `/daftar`         | Masuk, daftar akun                    | tamu          |
-| `/dashboard`                | Ringkasan                             | login         |
-| `/panel/sessions`           | Riwayat sesi permainan                | login         |
-| `/panel/sessions/{id}`      | Detail sesi + hasil misi              | pemilik/admin |
-| `/panel/missions`           | Kelola misi                           | admin         |
-| `/panel/cards`              | Kelola kartu                          | admin         |
+Dosen pengampu: **Rizky Kharisma, S.Tr.Kom., M.T.** · **Dr. Toufan Diansyah Tambunan, S.T., M.T.**
 
-## Catatan Versi PHP
-
-`composer.lock` 
-PHP 8.4, sehingga beberapa paket Symfony terkunci ke
-versi yang butuh **PHP 8.4.1+**. Kalau `composer install` di server gagal dengan pesan
-"requires php >=8.4.1", jalankan ini **di laptop**, lalu commit dan push `composer.json` + `composer.lock`
-
-```bash
-composer config platform.php 8.2.0
-composer update
-```
+<div align="center"><sub>Dibuat untuk Astacala · Tim 6CM 48-02 · S1 Terapan Teknologi Rekayasa Multimedia, Telkom University</sub></div>

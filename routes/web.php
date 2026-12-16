@@ -17,6 +17,7 @@ Route::get('/', function () {
 Route::view('/about', 'about')->name('about');
 Route::get('/peta', [PageController::class, 'map'])->name('map');
 Route::get('/cara-bermain', [PageController::class, 'guide'])->name('guide');
+Route::view('/api/docs', 'pages.api-docs')->name('api.docs');
 Route::get('/cards', [CardController::class, 'index'])->name('cards.index');
 Route::get('/cards/{card}', [CardController::class, 'show'])->name('cards.show');
 
