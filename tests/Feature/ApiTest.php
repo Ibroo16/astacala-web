@@ -271,6 +271,33 @@ class ApiTest extends TestCase
         $this->get('/profil')->assertOk()->assertSee('Badge Pencapaian')->assertSee('Profil Saya');
     }
 
+    public function test_public_map_and_guide_pages(): void
+    {
+        $this->get('/peta')->assertOk()->assertSee('Peta Jalur Pendakian')->assertSee('js/trailmap.js', false);
+        $this->get('/cara-bermain')->assertOk()
+            ->assertSee('Cara Bermain')
+            ->assertSee('downloads/Buku_Panduan_Jejak_di_Atas_Langit.pdf', false);
+    }
+
+    public function test_apk_link_comes_from_config(): void
+    {
+        config(['jejak.apk_url' => 'https://example.test/JejakDiAtasLangit.apk']);
+        $this->get('/cara-bermain')->assertOk()->assertSee('https://example.test/JejakDiAtasLangit.apk', false);
+    }
+
+    public function test_pages_have_favicon_and_share_preview(): void
+    {
+        $html = $this->get('/cara-bermain')->assertOk()->getContent();
+        $this->assertStringContainsString('rel="icon"', $html);
+        $this->assertStringContainsString('rel="manifest"', $html);
+        $this->assertStringContainsString('property="og:image" content="' . asset('images/og-image.jpg') . '"', $html);
+        $this->assertStringContainsString('<meta property="og:title" content="Cara Bermain · Jejak di Atas Langit">', $html);
+        $this->assertFileExists(public_path('favicon.ico'));
+        $this->assertFileExists(public_path('images/og-image.jpg'));
+        $manifest = json_decode(file_get_contents(public_path('site.webmanifest')), true);
+        $this->assertSame('Jejak di Atas Langit', $manifest['name']);
+    }
+
     public function test_logout_revokes_token(): void
     {
         $t = $this->token('pemain@astacala.test');

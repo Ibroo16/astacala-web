@@ -739,6 +739,34 @@
                 </tr>`).join('') : rowMsg(cols, 'Belum ada hasil misi yang dikirim.');
 
             if (form) fillForm(form, s);
+            drawTrail(s);
+        };
+
+        // peta jejak perjalanan regu (pakai public/js/trailmap.js)
+        let missionsCache = null;
+        const drawTrail = async (s) => {
+            const box = $('[data-trail]', root);
+            if (!box || !window.JejakMap) return;
+            try {
+                if (!missionsCache) missionsCache = (await api('GET', '/missions?active=1&per_page=50')).data;
+                const order = { berhasil: 3, gagal: 2, dilewati: 1 };
+                const results = {};
+                (s.results || []).forEach((r) => {
+                    const p = r.mission?.pos;
+                    if (p == null) return;
+                    if (!results[p] || order[r.status] > order[results[p]]) results[p] = r.status;
+                });
+                JejakMap.render(box, {
+                    image: root.dataset.board,
+                    missions: missionsCache,
+                    results,
+                    currentPos: s.current_pos || 0,
+                    compact: true,
+                    onSelect: (pos, ms) => toast(`Pos ${pos}: ${ms.map((m) => m.title).join(' / ')}${results[pos] ? ' · ' + results[pos] : ''}`),
+                });
+            } catch (err) {
+                box.innerHTML = `<p class="muted small">${esc(err.message)}</p>`;
+            }
         };
 
         const load = async () => {

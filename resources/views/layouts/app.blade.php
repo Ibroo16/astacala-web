@@ -12,6 +12,33 @@
         @endif
     @endauth
     <title>@yield('title', 'Beranda') · Jejak di Atas Langit</title>
+    @php
+        $metaTitle = trim($__env->yieldContent('title', 'Beranda')) . ' · Jejak di Atas Langit';
+        $metaDesc = trim($__env->yieldContent('description')) ?: 'Boardgame AR petualangan pendakian untuk Astacala. Daki gunung bersama regumu, selesaikan misi di setiap Pos, dan ungkap misteri pendaki yang hilang.';
+        $metaImage = asset('images/og-image.jpg');
+    @endphp
+    <meta name="description" content="{{ $metaDesc }}">
+    <meta name="theme-color" content="#2b1a0e">
+    {{-- ikon tab browser & layar utama HP --}}
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    {{-- pratinjau saat link dibagikan (WhatsApp, Instagram, Facebook, X, LINE, Telegram) --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Jejak di Atas Langit">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:title" content="{{ $metaTitle }}">
+    <meta property="og:description" content="{{ $metaDesc }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ $metaImage }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Logo Jejak di Atas Langit dan papan permainannya">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDesc }}">
+    <meta name="twitter:image" content="{{ $metaImage }}">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/animations.css') }}?v={{ filemtime(public_path('css/animations.css')) }}">
     <script src="{{ asset('js/animations.js') }}?v={{ filemtime(public_path('js/animations.js')) }}" defer></script>
@@ -31,6 +58,8 @@
         <nav class="nav">
             <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
             <a href="{{ route('cards.index') }}" class="{{ request()->routeIs('cards.index', 'cards.show') ? 'active' : '' }}">Galeri Kartu</a>
+            <a href="{{ route('map') }}" class="{{ request()->routeIs('map') ? 'active' : '' }}">Peta</a>
+            <a href="{{ route('guide') }}" class="{{ request()->routeIs('guide') ? 'active' : '' }}">Cara Bermain</a>
             <a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">Tentang</a>
             @auth
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard', 'panel.*', 'profile') ? 'active' : '' }}">{{ auth()->user()->is_admin ? 'Panel Admin' : 'Dashboard' }}</a>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\PanelController;
 use App\Models\Card;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,8 @@ Route::get('/', function () {
 })->name('home');
 
 Route::view('/about', 'about')->name('about');
+Route::get('/peta', [PageController::class, 'map'])->name('map');
+Route::get('/cara-bermain', [PageController::class, 'guide'])->name('guide');
 Route::get('/cards', [CardController::class, 'index'])->name('cards.index');
 Route::get('/cards/{card}', [CardController::class, 'show'])->name('cards.show');
 

@@ -3,13 +3,25 @@
 @section('title', 'Detail Sesi')
 
 @section('content')
-<div class="container" data-page="session-show" data-id="{{ $id }}" data-admin="{{ auth()->user()->is_admin ? 1 : 0 }}" data-back="{{ route('panel.sessions') }}">
+<div class="container" data-page="session-show" data-id="{{ $id }}" data-admin="{{ auth()->user()->is_admin ? 1 : 0 }}" data-back="{{ route('panel.sessions') }}" data-board="{{ asset('images/board.jpg') }}">
     @include('panel._nav')
 
     <p class="crumbs"><a href="{{ route('panel.sessions') }}">Sesi Permainan</a> / <span data-crumb>…</span></p>
 
     <div class="session-head panel" data-summary>
         <p class="muted">Memuat data sesi…</p>
+    </div>
+
+    <div class="panel">
+        <div class="panel__head">
+            <h2>Jejak Perjalanan</h2>
+            <div class="legend">
+                <span><i class="dot dot--item"></i>Berhasil</span>
+                <span><i class="dot dot--action"></i>Gagal</span>
+                <span><i class="dot" style="background:#b8a27a"></i>Belum</span>
+            </div>
+        </div>
+        <div data-trail><p class="muted small">Memuat peta…</p></div>
     </div>
 
     <div class="grid-2 grid-2--wide-left">
@@ -67,4 +79,7 @@
     </div>
 </div>
 @include('panel._scripts')
+@push('scripts')
+    <script src="{{ asset('js/trailmap.js') }}?v={{ filemtime(public_path('js/trailmap.js')) }}"></script>
+@endpush
 @endsection
