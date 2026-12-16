@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 
 class Mission extends Model
 {
+    use LogsActivity;
+
     /** Kategori misi (sesuai rancangan: Gunung, Puzzle STEAM, Misteri) */
     public const CATEGORIES = [
         'gunung'  => 'Gunung',

@@ -16,7 +16,7 @@
 
     <div class="map-layout">
         <div class="panel panel--flush map-board">
-            <div data-map><p class="muted center table-msg">Memuat peta…</p></div>
+            <div data-map><span class="sk sk--block" style="aspect-ratio:1400/1008"></span></div>
         </div>
 
         <aside class="panel map-info" data-map-info aria-live="polite">

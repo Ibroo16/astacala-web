@@ -95,7 +95,9 @@
 
     // ---------- Tabel ----------
     const rowMsg = (cols, text, cls = 'muted') => `<tr><td colspan="${cols}" class="center ${cls} table-msg">${esc(text)}</td></tr>`;
-    const loadingRow = (cols) => rowMsg(cols, 'Memuat data dari API…');
+    // kerangka (skeleton) baris tabel selama data API dimuat
+    const loadingRow = (cols, rows = 5) => Array.from({ length: rows }, (_, r) => `<tr class="sk-row" aria-hidden="true">${
+        Array.from({ length: cols }, (_, c) => `<td><span class="sk sk--line" style="width:${[70, 85, 55, 65, 45, 80][(r + c) % 6]}%"></span></td>`).join('')}</tr>`).join('');
 
     function pager(el, m, go) {
         if (!el) return;
@@ -318,6 +320,46 @@
                 <span class="hbar__meta muted small">${m.fails} gagal dari ${m.attempts} percobaan</span>
             </div>`).join('');
     }
+
+
+    // ==========================================================
+    //  Pantau langsung (live) — polling ringan dengan ETag
+    //  Server menjawab 304 Not Modified kalau data belum berubah,
+    //  jadi permintaan berulang hampir tidak memakan data.
+    // ==========================================================
+    function livePoll({ path, interval = 4000, onData, active = () => true }) {
+        let etag = null, lastPath = null, timer = null, fails = 0, lastOk = Date.now(), stopped = false;
+        const schedule = (ms) => { clearTimeout(timer); if (!stopped) timer = setTimeout(tick, ms ?? interval * Math.min(4, 1 + fails)); };
+        async function tick() {
+            if (document.hidden || !active()) return schedule();
+            const p = path();
+            if (p !== lastPath) { etag = null; lastPath = p; }
+            try {
+                const headers = { Accept: 'application/json', Authorization: 'Bearer ' + TOKEN };
+                if (etag) headers['If-None-Match'] = etag;
+                const res = await fetch(API_BASE + p, { headers, cache: 'no-store' });
+                if (res.status === 304) { fails = 0; lastOk = Date.now(); }
+                else if (res.ok) { etag = res.headers.get('ETag'); fails = 0; lastOk = Date.now(); onData(await res.json()); }
+                else fails++;
+            } catch (e) { fails++; }
+            schedule();
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && !stopped) schedule(150); });
+        schedule();
+        return { lastOk: () => lastOk, failing: () => fails > 1, stop: () => { stopped = true; clearTimeout(timer); }, now: () => schedule(0) };
+    }
+
+    // label "diperbarui x detik lalu" pada badge LIVE
+    function liveClock(root, poller) {
+        setInterval(() => {
+            const el = $('[data-live-ago]', root);
+            if (!el) return;
+            const sec = Math.round((Date.now() - poller.lastOk()) / 1000);
+            el.textContent = poller.failing() ? 'menyambung ulang…' : sec < 3 ? 'baru saja' : `${sec} dtk lalu`;
+            el.closest('.live')?.classList.toggle('live--off', poller.failing());
+        }, 1000);
+    }
+    const liveBadge = () => '<span class="live" title="Data diperbarui otomatis"><i></i>LIVE · <span data-live-ago>baru saja</span></span>';
 
     // ==========================================================
     //  Halaman
@@ -656,13 +698,15 @@
         const tbody = $('[data-rows]', root);
         const showUrl = root.dataset.showUrl;
 
-        const load = async () => {
-            tbody.innerHTML = loadingRow(cols);
-            try {
-                const r = await api('GET', '/sessions?' + query(state, { per_page: 15 }));
-                $('[data-info]', root).textContent = `${r.meta.total} sesi · GET /api/sessions`;
-                tbody.innerHTML = r.data.length ? r.data.map((s) => `
-                    <tr>
+        const known = new Set();
+        let first = true;
+        const listPath = () => '/sessions?' + query(state, { per_page: 15 });
+        const draw = (r) => {
+            const fresh = first ? [] : r.data.filter((x) => !known.has(x.id));
+            r.data.forEach((x) => known.add(x.id));
+            $('[data-info]', root).innerHTML = `${r.meta.total} sesi · GET /api/sessions ${liveBadge()}`;
+            tbody.innerHTML = r.data.length ? r.data.map((s) => `
+                    <tr class="${fresh.some((f) => f.id === s.id) ? 'row-new' : ''}">
                         <td><a href="${showUrl}/${s.id}"><strong>${esc(s.code)}</strong></a></td>
                         <td>${esc(s.team_name || '—')}</td>
                         ${isAdmin ? `<td>${esc(s.user?.name || '—')}</td>` : ''}
@@ -678,14 +722,63 @@
                             ${isAdmin ? `<button type="button" class="btn btn--red btn--sm" data-delete="/sessions/${s.id}" data-name="${esc(s.code)}">Hapus</button>` : ''}
                         </td>
                     </tr>`).join('') : rowMsg(cols, 'Belum ada sesi permainan.');
-                pager($('[data-pager]', root), r.meta, (p) => { state.page = p; load(); });
+            pager($('[data-pager]', root), r.meta, (p) => { state.page = p; load(); });
+            fresh.forEach((f) => toast(`Sesi baru dari aplikasi: ${f.code}${f.team_name ? ' · ' + f.team_name : ''}`));
+            first = false;
+        };
+
+        const load = async () => {
+            tbody.innerHTML = loadingRow(cols);
+            first = true; known.clear();
+            try {
+                draw(await api('GET', listPath()));
             } catch (err) {
                 tbody.innerHTML = rowMsg(cols, err.message, 'error');
             }
         };
 
+        // sesi baru & perubahan dari aplikasi mobile muncul sendiri
+        const poller = livePoll({ path: listPath, interval: 6000, onData: draw });
+        liveClock(root, poller);
+
         bindFilter(root, state, load);
         bindDelete(root, load);
+        load();
+    };
+
+
+    // ---------- Log aktivitas (admin) ----------
+    pages['activity-index'] = (root) => {
+        const state = { page: 1, action: '', subject: '', q: '' };
+        const tbody = $('[data-rows]', root);
+        const ACTION_CLASS = { created: 'item', updated: 'gold', deleted: 'action', login: 'place' };
+        const fmtVal = (v) => (v === null || v === undefined || v === '' ? '∅' : typeof v === 'boolean' ? (v ? 'ya' : 'tidak') : String(v));
+        const diff = (l) => {
+            if (!l.changes) return '<span class="muted">—</span>';
+            return `<ul class="diff">${Object.entries(l.changes).map(([k, c]) => c && typeof c === 'object' && 'new' in c
+                ? `<li><code>${esc(k)}</code> ${c.old === null || c.old === undefined ? '' : `<del>${esc(fmtVal(c.old))}</del> → `}<ins>${esc(fmtVal(c.new))}</ins></li>`
+                : `<li><code>${esc(k)}</code> ${esc(JSON.stringify(c))}</li>`).join('')}</ul>`;
+        };
+        const load = async () => {
+            tbody.innerHTML = loadingRow(6);
+            try {
+                const r = await api('GET', '/activity?' + query(state, { per_page: 20 }));
+                $('[data-info]', root).textContent = `${r.meta.total} aktivitas tercatat · GET /api/activity`;
+                tbody.innerHTML = r.data.length ? r.data.map((l) => `
+                    <tr>
+                        <td class="nowrap">${fmtDate(l.created_at)}</td>
+                        <td>${l.user ? `<strong>${esc(l.user.name)}</strong>${l.user.is_admin ? ' <span class="badge badge--gold">admin</span>' : ''}` : '<span class="muted">sistem</span>'}</td>
+                        <td><span class="badge badge--${ACTION_CLASS[l.action] || 'muted'}">${esc(l.action_label)}</span></td>
+                        <td>${l.subject_type ? `<span class="muted small">${esc(l.subject_label)}</span><br><strong>${esc(l.subject_name || '#' + l.subject_id)}</strong>` : '—'}</td>
+                        <td>${diff(l)}</td>
+                        <td class="nowrap muted small">${esc(l.ip || '—')}</td>
+                    </tr>`).join('') : rowMsg(6, 'Belum ada aktivitas tercatat.');
+                pager($('[data-pager]', root), r.meta, (p) => { state.page = p; load(); });
+            } catch (err) {
+                tbody.innerHTML = rowMsg(6, err.message, 'error');
+            }
+        };
+        bindFilter(root, state, load);
         load();
     };
 
@@ -697,19 +790,20 @@
         const tbody = $('[data-rows]', root);
         const cols = isAdmin ? 8 : 7;
 
-        const render = (s) => {
+        let prev = null;
+        const render = (s, live = false) => {
             $('[data-crumb]', root).textContent = s.code;
             $('[data-summary]', root).innerHTML = `
                 <div class="session-head__main">
-                    <p class="eyebrow">Sesi Permainan</p>
+                    <p class="eyebrow">Sesi Permainan ${s.status === 'berjalan' ? liveBadge() : ''}</p>
                     <h1>${esc(s.code)} ${s.team_name ? `<span class="muted">· ${esc(s.team_name)}</span>` : ''}</h1>
                     <p>${badge('status', s.status, s.status_label)} ${badge('ending', s.ending, s.ending_label)}</p>
                     <div class="chips">${(s.players || []).map((p) => `<span class="chip"><strong>${esc(p.name)}</strong>${p.role_label ? ` · ${esc(p.role_label)}` : ''}</span>`).join('') || '<span class="muted small">Pemain tidak dicatat</span>'}</div>
                 </div>
                 <dl class="facts">
-                    <div><dt>Pos terakhir</dt><dd>${s.current_pos}</dd></div>
-                    <div><dt>Stamina</dt><dd>${s.stamina}</dd></div>
-                    <div><dt>Clue</dt><dd>${s.clues_collected}/3</dd></div>
+                    <div><dt>Pos terakhir</dt><dd data-fact="current_pos">${s.current_pos}</dd></div>
+                    <div><dt>Stamina</dt><dd data-fact="stamina">${s.stamina}</dd></div>
+                    <div><dt>Clue</dt><dd data-fact="clues_collected">${s.clues_collected}/3</dd></div>
                     <div><dt>Akun</dt><dd>${esc(s.user?.name || '—')}</dd></div>
                     <div><dt>Mulai</dt><dd>${fmtDate(s.started_at)}</dd></div>
                     <div><dt>Selesai</dt><dd>${fmtDate(s.finished_at)}</dd></div>
@@ -726,8 +820,9 @@
 
             const results = (s.results || []).slice().sort((a, b) => (a.mission?.pos ?? 99) - (b.mission?.pos ?? 99));
             $('[data-results-info]', root).textContent = `${results.length} misi dimainkan`;
+            const oldIds = new Set((prev?.results || []).map((r) => r.id));
             tbody.innerHTML = results.length ? results.map((r) => `
-                <tr>
+                <tr class="${live && !oldIds.has(r.id) ? 'row-new' : ''}">
                     <td>${r.mission ? `<span class="pos">${r.mission.pos}</span>` : '—'}</td>
                     <td>${esc(r.mission?.title || '(misi sudah dihapus)')}</td>
                     <td>${badge('status', r.status, r.status_label)}</td>
@@ -738,8 +833,20 @@
                     ${isAdmin ? `<td class="right"><button type="button" class="btn btn--red btn--sm" data-delete="/results/${r.id}" data-name="hasil misi ini">Hapus</button></td>` : ''}
                 </tr>`).join('') : rowMsg(cols, 'Belum ada hasil misi yang dikirim.');
 
-            if (form) fillForm(form, s);
-            drawTrail(s);
+            // jangan timpa form yang sedang diisi admin
+            if (form && !form.dataset.dirty) fillForm(form, s);
+
+            if (live && prev) {
+                ['current_pos', 'stamina', 'clues_collected'].forEach((k) => {
+                    if (prev[k] !== s[k]) $(`[data-fact="${k}"]`, root)?.classList.add('is-changed');
+                });
+                results.filter((r) => !oldIds.has(r.id)).forEach((r) =>
+                    toast(`Hasil baru dari aplikasi · Pos ${r.mission?.pos ?? '?'} ${r.mission?.title || ''}: ${r.status_label || r.status}`));
+                if (prev.status !== s.status) toast(`Status sesi: ${s.status_label}${s.ending_label ? ' · ' + s.ending_label : ''}`);
+            }
+            // peta hanya digambar ulang kalau posisi atau hasil berubah
+            if (!live || !prev || prev.current_pos !== s.current_pos || (prev.results || []).length !== results.length) drawTrail(s);
+            prev = s;
         };
 
         // peta jejak perjalanan regu (pakai public/js/trailmap.js)
@@ -797,6 +904,7 @@
                 try {
                     const r = await api('PATCH', `/sessions/${id}`, payload);
                     toast(r.message);
+                    delete form.dataset.dirty;
                     render(r.data);
                 } catch (err) {
                     showErrors(form, err);
@@ -807,6 +915,16 @@
 
         bindDelete(root, load);
         await load();
+
+        // data baru dari aplikasi mobile muncul sendiri selama sesi berjalan
+        if (form) form.addEventListener('input', () => { form.dataset.dirty = '1'; });
+        const poller = livePoll({
+            path: () => `/sessions/${id}`,
+            interval: 4000,
+            active: () => prev && prev.status === 'berjalan',
+            onData: (body) => render(body.data, true),
+        });
+        liveClock(root, poller);
     };
 
     // ---------- Jalankan halaman yang sesuai ----------

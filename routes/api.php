@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GameSessionController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\InfoController;
 use App\Http\Controllers\Api\MissionController;
 use App\Http\Controllers\Api\MissionResultController;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 // ---------- Info API (GET /api) ----------
 Route::get('/', InfoController::class);
+Route::get('/health', HealthController::class);
 
 // ---------- Auth (publik) ----------
 Route::middleware('throttle:10,1')->group(function () {
@@ -42,9 +45,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [ProfileController::class, 'me']);
 
     // Sesi permainan & hasil misi (dikirim dari aplikasi mobile)
-    Route::get('/sessions', [GameSessionController::class, 'index']);
+    // ETag: kalau data belum berubah server menjawab 304 (dipakai fitur "pantau langsung" di web)
+    Route::get('/sessions', [GameSessionController::class, 'index'])->middleware('cache.headers:private;no_cache;etag');
     Route::post('/sessions', [GameSessionController::class, 'store']);
-    Route::get('/sessions/{session}', [GameSessionController::class, 'show']);
+    Route::get('/sessions/{session}', [GameSessionController::class, 'show'])->middleware('cache.headers:private;no_cache;etag');
     Route::match(['put', 'patch'], '/sessions/{session}', [GameSessionController::class, 'update']);
     Route::post('/sessions/{session}/results', [MissionResultController::class, 'store']);
 
@@ -61,5 +65,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/sessions/{session}', [GameSessionController::class, 'destroy']);
         Route::get('/users/{user}/profile', [ProfileController::class, 'show']);
         Route::delete('/results/{result}', [MissionResultController::class, 'destroy']);
+        Route::get('/activity', ActivityController::class);
     });
 });

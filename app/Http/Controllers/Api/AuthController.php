@@ -55,6 +55,8 @@ class AuthController extends Controller
             ]);
         }
 
+        \App\Models\ActivityLog::record('login', null, ['via' => ['old' => null, 'new' => 'api · ' . ($data['device_name'] ?? 'mobile')]], $user);
+
         return $this->ok($this->tokenPayload($user, $data['device_name'] ?? 'mobile'), 'Login berhasil.');
     }
 

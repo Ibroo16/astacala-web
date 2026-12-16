@@ -27,18 +27,18 @@
 
     <div class="stats stats--4">
         <a href="{{ auth()->user()->is_admin ? route('panel.missions') : '#' }}" class="stat stat--place">
-            <span class="stat__num" data-stat="missions">…</span><span class="stat__label">Misi</span>
+            <span class="stat__num" data-stat="missions"><span class="sk sk--num" aria-hidden="true"></span></span><span class="stat__label">Misi</span>
         </a>
         <a href="{{ auth()->user()->is_admin ? route('panel.cards') : route('cards.index') }}" class="stat stat--item">
-            <span class="stat__num" data-stat="cards">…</span><span class="stat__label">Kartu</span>
+            <span class="stat__num" data-stat="cards"><span class="sk sk--num" aria-hidden="true"></span></span><span class="stat__label">Kartu</span>
         </a>
         <a href="{{ route('panel.sessions') }}" class="stat stat--action">
-            <span class="stat__num" data-stat="sessions">…</span>
+            <span class="stat__num" data-stat="sessions"><span class="sk sk--num" aria-hidden="true"></span></span>
             <span class="stat__label">{{ auth()->user()->is_admin ? 'Sesi permainan' : 'Sesi milikmu' }}</span>
         </a>
         @if (auth()->user()->is_admin)
             <div class="stat stat--character">
-                <span class="stat__num" data-stat="users">…</span><span class="stat__label">Pengguna</span>
+                <span class="stat__num" data-stat="users"><span class="sk sk--num" aria-hidden="true"></span></span><span class="stat__label">Pengguna</span>
             </div>
         @endif
     </div>
@@ -49,7 +49,7 @@
                 <h2 class="panel__sub">Sesi per Hari</h2>
                 <span class="muted small">14 hari terakhir</span>
             </div>
-            <div class="chart" data-chart="days"><p class="muted small">Memuat grafik…</p></div>
+            <div class="chart" data-chart="days"><span class="sk sk--block" style="aspect-ratio:640/240"></span></div>
             <div class="legend">
                 <span><i class="dot dot--item"></i>Selesai</span>
                 <span><i class="dot dot--action"></i>Gagal</span>
@@ -58,7 +58,7 @@
         </div>
         <div class="panel chart-panel">
             <h2 class="panel__sub">Sebaran Ending</h2>
-            <div class="chart chart--donut" data-chart="endings"></div>
+            <div class="chart chart--donut" data-chart="endings"><span class="sk sk--donut"></span><span class="sk-lines"><span class="sk sk--line"></span><span class="sk sk--line"></span><span class="sk sk--line"></span></span></div>
         </div>
     </div>
 
@@ -67,21 +67,21 @@
             <h2 class="panel__sub">Misi Paling Sering Gagal</h2>
             <span class="muted small">dari hasil misi yang dikirim aplikasi</span>
         </div>
-        <div class="chart" data-chart="hardest"></div>
+        <div class="chart" data-chart="hardest">@for ($i = 0; $i < 4; $i++)<span class="sk sk--line sk--bar" style="width:{{ [92, 78, 64, 50][$i] }}%"></span>@endfor</div>
     </div>
 
     <div class="grid-2">
         <div class="panel">
             <h2 class="panel__sub">Hasil Sesi</h2>
-            <div class="bars" data-bars="sessions_by_status"></div>
+            <div class="bars" data-bars="sessions_by_status">@for ($i = 0; $i < 3; $i++)<span class="sk sk--line sk--bar"></span>@endfor</div>
             <h3>Ending</h3>
-            <div class="bars" data-bars="sessions_by_ending"></div>
+            <div class="bars" data-bars="sessions_by_ending">@for ($i = 0; $i < 3; $i++)<span class="sk sk--line sk--bar"></span>@endfor</div>
         </div>
         <div class="panel">
             <h2 class="panel__sub">Isi Game</h2>
-            <div class="bars" data-bars="missions_by_category"></div>
+            <div class="bars" data-bars="missions_by_category">@for ($i = 0; $i < 3; $i++)<span class="sk sk--line sk--bar"></span>@endfor</div>
             <h3>Kartu per jenis</h3>
-            <div class="bars" data-bars="cards_by_type"></div>
+            <div class="bars" data-bars="cards_by_type">@for ($i = 0; $i < 3; $i++)<span class="sk sk--line sk--bar"></span>@endfor</div>
         </div>
     </div>
 

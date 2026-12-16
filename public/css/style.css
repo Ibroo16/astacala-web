@@ -759,3 +759,52 @@ html.cmdk-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .cmdk__box, .cmdk__backdrop { transition: none; } }
 .cmdk .cmdk__search input[type="text"] { border: 0; box-shadow: none; background: transparent; padding: .2rem 0; width: auto; min-width: 0; border-radius: 0; }
 .cmdk .cmdk__search input[type="text"]:focus { outline: none; box-shadow: none; }
+
+/* ==========================================================
+   Skeleton loading (kerangka berkilau saat data dimuat)
+   ========================================================== */
+.sk {
+    display: inline-block; vertical-align: middle; border-radius: 6px; min-height: .8em;
+    background: linear-gradient(90deg, rgba(143, 100, 32, .13) 25%, rgba(233, 192, 106, .38) 37%, rgba(143, 100, 32, .13) 63%);
+    background-size: 400% 100%; animation: sk-shine 1.4s ease infinite;
+}
+@keyframes sk-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+.sk--num { width: 3.4rem; height: 2.1rem; }
+.sk--word { width: 6rem; height: 1em; }
+.sk--title { display: block; width: 70%; height: 1.4rem; margin: .3rem 0; }
+.sk--line { display: block; height: .85rem; margin: .45rem 0; width: 100%; }
+.sk--bar { height: 14px; border-radius: 999px; margin: .7rem 0; }
+.sk--block { display: block; width: 100%; border-radius: 10px; }
+.sk--circle { width: 64px; height: 64px; border-radius: 50%; margin-bottom: .4rem; }
+.sk--donut { width: 160px; height: 160px; border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); mask: radial-gradient(circle, transparent 46%, #000 47%); }
+.sk-lines { display: grid; gap: .2rem; width: 190px; }
+.sk-head { display: grid; gap: .3rem; width: 100%; }
+.sk-row td { padding-top: .9rem; padding-bottom: .9rem; }
+.pbadge--sk { animation: none; border-style: dashed; }
+.pbadge--sk .sk--line { margin: .25rem auto; }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+/* ==========================================================
+   Log aktivitas & pantau langsung
+   ========================================================== */
+.diff { list-style: none; margin: 0; padding: 0; font-size: .92rem; display: grid; gap: .15rem; }
+.diff code { font-size: .78rem; background: rgba(143, 100, 32, .12); padding: 0 .3rem; border-radius: 4px; }
+.diff del { color: #a8322a; background: rgba(192, 57, 43, .1); text-decoration: line-through; padding: 0 .2rem; border-radius: 3px; }
+.diff ins { color: #2f6a3a; background: rgba(63, 143, 94, .14); text-decoration: none; padding: 0 .2rem; border-radius: 3px; }
+.table--activity td { vertical-align: top; }
+
+.live {
+    display: inline-flex; align-items: center; gap: .35rem; margin-left: .5rem; vertical-align: middle;
+    font: 700 .7rem "Cinzel", serif; letter-spacing: .1em; text-transform: none; color: #2f6a3a;
+    background: rgba(63, 143, 94, .12); border: 1px solid rgba(63, 143, 94, .4); border-radius: 999px; padding: .12rem .55rem;
+}
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #3f8f5e; box-shadow: 0 0 0 0 rgba(63, 143, 94, .6); animation: live-ping 1.6s ease-out infinite; }
+.live [data-live-ago] { font-family: "Crimson Pro", Georgia, serif; font-weight: 600; letter-spacing: 0; }
+.live--off { color: #8a5a10; background: rgba(184, 134, 43, .12); border-color: rgba(184, 134, 43, .45); }
+.live--off i { background: #b8862b; animation: none; }
+@keyframes live-ping { 0% { box-shadow: 0 0 0 0 rgba(63, 143, 94, .6); } 100% { box-shadow: 0 0 0 9px rgba(63, 143, 94, 0); } }
+.is-changed { animation: fact-flash 2.4s ease; border-radius: 6px; }
+@keyframes fact-flash { 0%, 30% { background: rgba(233, 192, 106, .75); transform: scale(1.12); } 100% { background: transparent; transform: none; } }
+.table tbody tr.row-new { animation: row-flash 3s ease both; }
+@keyframes row-flash { 0%, 35% { background: rgba(63, 143, 94, .22); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .live i, .is-changed, .row-new { animation: none !important; } }

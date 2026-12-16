@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 
 class Card extends Model
 {
+    use LogsActivity;
+
     /** Jenis kartu yang tersedia => label tampilan */
     public const TYPES = [
         'character' => 'Character Card',

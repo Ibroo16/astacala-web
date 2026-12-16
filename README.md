@@ -58,9 +58,12 @@ serta panel admin untuk mengelola semua data. Satu database dipakai bersama oleh
 - 📊 **Dashboard** dengan grafik SVG: sesi per hari, sebaran ending, misi paling sering gagal
 - ✏️ **CRUD misi & kartu** (termasuk upload gambar). Semua operasi berjalan **lewat REST API** dari JavaScript
 - 🎮 **Riwayat sesi** dari aplikasi mobile: ubah status, ending, pos, stamina, dan hapus hasil
+- 🔴 **Pantau langsung (LIVE)**: hasil misi dari HP muncul sendiri di web tanpa refresh (polling + ETag/304)
+- 🧾 **Log aktivitas**: siapa menambah/mengubah/menghapus data apa, kapan, dari IP mana, lengkap dengan perubahan sebelum → sesudah
 
 **Pengalaman pengguna**
 - ⌘ **Command palette** (`Ctrl+K` / `⌘K` / `/`): cari kartu, misi, halaman, dan aksi dari mana saja
+- 💀 **Skeleton loading** saat data dimuat, dan **halaman error bertema** (404, 403, 419, 429, 500, 503)
 - ✨ **Animasi**: awan bergerak, elemen muncul saat scroll, angka menghitung naik, transisi antarhalaman, dan layar loading saat koneksi lambat (otomatis mati jika pengguna memilih *kurangi gerakan*)
 - 📱 **Responsif** di HP, ikon aplikasi (*Add to Home Screen*), dan pratinjau link untuk WhatsApp/media sosial
 
@@ -68,7 +71,9 @@ serta panel admin untuk mengelola semua data. Satu database dipakai bersama oleh
 - 🔐 Autentikasi token **Laravel Sanctum**, peran **admin** dan **pemain**, rate limit login
 - 📦 Respons JSON **seragam** `{ success, message, data, meta }` untuk semua endpoint, termasuk error
 - 📚 **Dokumentasi OpenAPI 3 + Swagger UI** di `/api/docs`, endpoint bisa langsung dicoba dari browser
-- ✅ **29 tes otomatis** dan **GitHub Actions** di setiap push
+- 🔢 **Versi API** `/api/v1/...` (alamat `/api/...` tetap didukung) dan **health check** `GET /api/health`
+- 🛡️ **Security headers**: Content-Security-Policy, X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff
+- ✅ **36 tes otomatis** dan **GitHub Actions** di setiap push
 
 ## Arsitektur
 
@@ -122,7 +127,7 @@ membaca dan mengubah data lewat REST API yang **sama persis** dengan yang dipaka
 | Frontend | Blade, CSS tanpa framework, JavaScript vanilla (tanpa jQuery/React), grafik SVG buatan sendiri |
 | Dokumentasi API | OpenAPI 3.0 + Swagger UI (disimpan lokal di `public/vendor/swagger-ui`) |
 | Mobile | Unity, Vuforia Engine, `UnityWebRequest` |
-| Kualitas | PHPUnit (29 tes), GitHub Actions, validasi spesifikasi OpenAPI |
+| Kualitas | PHPUnit (36 tes), GitHub Actions, validasi spesifikasi OpenAPI |
 
 ## Menjalankan di Laptop
 
@@ -176,8 +181,9 @@ Content-Type: application/json
 | Misi | `GET /missions` · `GET /missions/{id}` · `POST/PUT/DELETE /missions` 👑 |
 | Sesi (mobile) | `POST /sessions` · `PATCH /sessions/{id}` · `POST /sessions/{id}/results` |
 | Statistik | `GET /dashboard` · `GET /profile` · `GET /users/{id}/profile` 👑 |
+| Sistem | `GET /health` · `GET /activity` 👑 |
 
-Kode status yang dipakai: `200`, `201`, `401`, `403`, `404`, `422`, `429`. 👑 = khusus admin.
+Semua endpoint juga tersedia di **`/api/v1/...`**. Kode status: `200`, `201`, `304`, `401`, `403`, `404`, `422`, `429`, `503`. 👑 = khusus admin.
 
 ## Tes Otomatis & CI
 
@@ -185,7 +191,7 @@ Kode status yang dipakai: `200`, `201`, `401`, `403`, `404`, `422`, `429`. 👑 
 php artisan test
 ```
 
-**29 tes / 267 assertion**:
+**36 tes / 333 assertion**:
 - autentikasi dan hak akses (401/403), validasi (422), serta CRUD dengan upload gambar
 - alur sesi dari mobile dan perhitungan badge profil
 - data grafik dashboard serta halaman publik, favicon, dan pratinjau link
@@ -208,7 +214,7 @@ git push
 # di server
 update-github
 cd ~/api
-php artisan migrate --force
+php artisan migrate --force      # termasuk tabel activity_logs
 php artisan db:seed --force      # aman diulang: data yang sudah diedit tidak ditimpa
 php artisan optimize:clear
 ```
@@ -242,7 +248,7 @@ public/
   downloads/                  buku panduan PDF (+ APK, tidak di Git)
 resources/views/              Blade: halaman publik, panel, Swagger, loader
 routes/api.php · routes/web.php
-tests/Feature/ApiTest.php     29 tes otomatis
+tests/Feature/ApiTest.php     36 tes otomatis
 .github/workflows/tests.yml   CI GitHub Actions
 ```
 

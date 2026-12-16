@@ -320,7 +320,7 @@ class ApiTest extends TestCase
             if (! str_starts_with($uri, 'api') || $uri === 'api/docs' || str_starts_with($uri, 'api/sanctum')) {
                 continue;
             }
-            $path = '/' . ltrim(substr($uri, 3), '/');
+            $path = '/' . ltrim(preg_replace('#^api(/v1)?#', '', $uri), '/');
             $path = preg_replace('/\{[^}]+\}/', '{}', $path);
             if (! in_array($path, $documented, true)) {
                 $missing[] = $path;
@@ -341,6 +341,98 @@ class ApiTest extends TestCase
         $this->assertContains('Peta Jalur', $titles);
         $this->assertContains('Masuk', $titles);
         $this->assertNotContains('Kelola Misi', $titles);
+    }
+
+    public function test_themed_error_pages_for_web_and_json_for_api(): void
+    {
+        $this->get('/jalur-yang-tidak-ada')->assertStatus(404)
+            ->assertSee('Kamu tersesat di hutan berkabut')->assertSee('Kembali ke Perkemahan');
+        $this->getJson('/api/jalur-yang-tidak-ada')->assertStatus(404)->assertJson(['success' => false]);
+
+        // pemain membuka halaman admin -> 403 bertema
+        $this->post('/login', ['email' => 'pemain@astacala.test', 'password' => 'password']);
+        $this->get('/panel/activity')->assertStatus(403)->assertSee('Jalur ini tertutup untuk umum');
+    }
+
+    public function test_security_headers_on_pages_and_api(): void
+    {
+        foreach (['/', '/api'] as $url) {
+            $r = $this->get($url)->assertOk();
+            $r->assertHeader('X-Content-Type-Options', 'nosniff');
+            $r->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+            $r->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+            $this->assertStringContainsString("frame-ancestors 'self'", $r->headers->get('Content-Security-Policy'));
+            $this->assertStringContainsString("object-src 'none'", $r->headers->get('Content-Security-Policy'));
+        }
+    }
+
+    public function test_health_check(): void
+    {
+        $this->getJson('/api/health')->assertOk()
+            ->assertJsonPath('data.status', 'ok')
+            ->assertJsonPath('data.checks.database.ok', true)
+            ->assertJsonPath('data.app.api', 'v1')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/up')->assertOk();
+    }
+
+    public function test_api_v1_is_an_alias_of_api(): void
+    {
+        $this->getJson('/api/v1/cards?per_page=5')->assertOk()->assertJsonPath('meta.per_page', 5);
+        $this->getJson('/api/v1/missions/999999')->assertStatus(404)->assertJson(['success' => false]);
+        $this->getJson('/api/v1/me')->assertStatus(401);
+        $token = $this->postJson('/api/v1/login', ['email' => 'pemain@astacala.test', 'password' => 'password'])->assertOk()->json('data.token');
+        $this->getJson('/api/v1/me', ['Authorization' => "Bearer $token"])->assertOk()->assertJsonPath('data.email', 'pemain@astacala.test');
+    }
+
+    public function test_session_detail_supports_etag_for_live_updates(): void
+    {
+        $h = $this->player();
+        $id = $this->postJson('/api/sessions', ['team_name' => 'Regu Live'], $h)->assertCreated()->json('data.id');
+
+        $first = $this->getJson("/api/sessions/$id", $h)->assertOk();
+        $etag = $first->headers->get('ETag');
+        $this->assertNotEmpty($etag);
+
+        // belum berubah -> 304 tanpa isi
+        $this->getJson("/api/sessions/$id", $h + ['If-None-Match' => $etag])->assertStatus(304);
+
+        // ada hasil misi baru dari mobile -> ETag berubah -> 200
+        $this->postJson("/api/sessions/$id/results", ['status' => 'berhasil', 'mission_id' => Mission::first()->id], $h)->assertCreated();
+        $this->getJson("/api/sessions/$id", $h + ['If-None-Match' => $etag])->assertOk()->assertJsonCount(1, 'data.results');
+    }
+
+    public function test_activity_log_records_admin_changes(): void
+    {
+        $admin = $this->admin();
+        $mission = Mission::first();
+        $old = $mission->title;
+
+        $this->patchJson("/api/missions/{$mission->id}", ['title' => 'Judul Baru Uji'], $admin)->assertOk();
+        $this->deleteJson('/api/cards/' . Card::first()->id, [], $admin)->assertOk();
+
+        $r = $this->getJson('/api/activity?subject=Mission', $admin)->assertOk();
+        $log = collect($r->json('data'))->firstWhere('action', 'updated');
+        $this->assertNotNull($log);
+        $this->assertSame('Judul Baru Uji', $log['subject_name']);
+        $this->assertSame(['old' => $old, 'new' => 'Judul Baru Uji'], $log['changes']['title']);
+        $this->assertSame('admin@astacala.test', User::find($log['user']['id'])->email);
+
+        $this->getJson('/api/activity?action=deleted', $admin)->assertOk()->assertJsonPath('data.0.subject_type', 'Card');
+        $this->getJson('/api/activity?action=login', $admin)->assertOk()->assertJsonPath('data.0.action', 'login');
+
+        // pemain tidak boleh melihat log
+        $this->getJson('/api/activity', $this->player())->assertStatus(403);
+    }
+
+    public function test_routine_mobile_updates_are_not_logged(): void
+    {
+        $h = $this->player();
+        $id = $this->postJson('/api/sessions', ['team_name' => 'Regu Sunyi'], $h)->json('data.id');
+        $this->patchJson("/api/sessions/$id", ['stamina' => 7], $h)->assertOk();
+
+        $this->assertSame(1, \App\Models\ActivityLog::where('subject_type', 'GameSession')->where('subject_id', $id)->count()); // hanya "created"
+        $this->assertSame(0, \App\Models\ActivityLog::where('subject_type', 'GameSession')->where('action', 'updated')->count());
     }
 
     public function test_logout_revokes_token(): void

@@ -8,6 +8,7 @@
         ['title' => 'Cara Bermain', 'url' => route('guide'), 'keywords' => 'aturan panduan rules tutorial'],
         ['title' => 'Tentang', 'url' => route('about'), 'keywords' => 'about tim astacala'],
         ['title' => 'Dokumentasi API', 'url' => route('api.docs'), 'hint' => 'Swagger / OpenAPI', 'keywords' => 'swagger openapi rest endpoint developer'],
+        ['title' => 'Status Server (API health)', 'url' => url('/api/health'), 'hint' => 'GET /api/health', 'keywords' => 'health status uptime monitoring'],
     ];
     foreach (\App\Models\Card::TYPES as $type => $label) {
         $pages[] = ['title' => 'Galeri: ' . $label, 'url' => route('cards.index', ['type' => $type]), 'keywords' => $type . ' kartu'];
@@ -20,6 +21,7 @@
             $pages[] = ['title' => 'Kelola Misi', 'url' => route('panel.missions'), 'keywords' => 'admin misi crud'];
             $pages[] = ['title' => 'Kelola Kartu', 'url' => route('panel.cards'), 'keywords' => 'admin kartu crud'];
             $pages[] = ['title' => 'Tambah Misi', 'url' => route('panel.missions.create'), 'keywords' => 'baru buat misi'];
+            $pages[] = ['title' => 'Log Aktivitas', 'url' => route('panel.activity'), 'keywords' => 'audit riwayat perubahan siapa'];
             $pages[] = ['title' => 'Tambah Kartu', 'url' => route('panel.cards.create'), 'keywords' => 'baru buat kartu upload'];
         }
     } else {

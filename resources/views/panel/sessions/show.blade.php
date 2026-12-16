@@ -9,7 +9,7 @@
     <p class="crumbs"><a href="{{ route('panel.sessions') }}">Sesi Permainan</a> / <span data-crumb>…</span></p>
 
     <div class="session-head panel" data-summary>
-        <p class="muted">Memuat data sesi…</p>
+        <div class="sk-head" aria-hidden="true"><span class="sk sk--line" style="width:22%"></span><span class="sk sk--title" style="width:45%"></span><span class="sk sk--line" style="width:30%"></span></div>
     </div>
 
     <div class="panel">
@@ -21,7 +21,7 @@
                 <span><i class="dot" style="background:#b8a27a"></i>Belum</span>
             </div>
         </div>
-        <div data-trail><p class="muted small">Memuat peta…</p></div>
+        <div data-trail><span class="sk sk--block" style="aspect-ratio:1400/1008;max-height:460px"></span></div>
     </div>
 
     <div class="grid-2 grid-2--wide-left">

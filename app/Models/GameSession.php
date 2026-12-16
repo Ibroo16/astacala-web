@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class GameSession extends Model
 {
+    use LogsActivity;
+
     public const STATUSES = [
         'berjalan' => 'Berjalan',
         'selesai'  => 'Selesai',
@@ -77,5 +80,16 @@ class GameSession extends Model
     public function getEndingLabelAttribute(): ?string
     {
         return $this->ending ? (self::ENDINGS[$this->ending] ?? $this->ending) : null;
+    }
+
+    /** Sesi: catat saat dimulai, dihapus, atau diubah oleh admin (update rutin dari mobile tidak dicatat) */
+    protected function shouldLogActivity(string $event): bool
+    {
+        return $event !== 'updated' || (bool) auth()->user()?->is_admin;
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->code . ($this->team_name ? ' · ' . $this->team_name : '');
     }
 }

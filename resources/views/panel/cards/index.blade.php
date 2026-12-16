@@ -9,7 +9,7 @@
     <div class="page-head">
         <div>
             <h1>Kelola Kartu</h1>
-            <p class="muted" data-info>Memuat…</p>
+            <p class="muted" data-info><span class="sk sk--word" style="width:9rem"></span></p>
         </div>
         <a href="{{ route('panel.cards.create') }}" class="btn btn--gold">+ Tambah Kartu</a>
     </div>

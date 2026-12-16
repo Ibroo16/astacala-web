@@ -18,12 +18,16 @@ info:
     **Autentikasi:** login lewat `POST /login`, lalu kirim header
     `Authorization: Bearer <token>`. Klik tombol **Authorize** di kanan atas untuk mencoba endpoint yang dikunci.
 
+    **Versi:** gunakan `/api/v1/...` (alamat `/api/...` tetap didukung). Status layanan: `GET /api/health`.
+
     🔒 = perlu token · 👑 = khusus admin
   contact:
     name: Tim 6CM 48-02 · Telkom University
 servers:
+  - url: /api/v1
+    description: API versi 1 (disarankan)
   - url: /api
-    description: Server ini
+    description: Alamat lama, tetap didukung (dipakai APK lama)
 tags:
   - name: Info
   - name: Auth
@@ -42,6 +46,25 @@ paths:
       summary: Info API dan daftar endpoint
       responses:
         '200': { $ref: '#/components/responses/Ok' }
+
+  /health:
+    get:
+      tags: [Info]
+      summary: Status layanan (database, storage, versi) untuk monitoring
+      responses:
+        '200':
+          description: Semua layanan sehat
+          content:
+            application/json:
+              example:
+                success: true
+                message: Semua layanan berjalan normal.
+                data:
+                  status: ok
+                  checks: { database: { ok: true, latency_ms: 1.2 }, storage: { ok: true } }
+                  app: { name: Jejak di Atas Langit, version: 1.0.0, api: v1, php: '8.3', laravel: '12' }
+        '503':
+          description: Database tidak bisa dihubungi
 
   /register:
     post:
@@ -310,8 +333,12 @@ paths:
     get:
       tags: [Sesi Permainan]
       summary: Detail sesi + hasil misi 🔒 (pemilik/admin)
+      description: Mendukung ETag. Kirim header `If-None-Match` berisi ETag sebelumnya; server menjawab **304** kalau data belum berubah.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: If-None-Match, in: header, required: false, schema: { type: string } }
       responses:
+        '304': { description: Data belum berubah (tanpa isi) }
         '200': { $ref: '#/components/responses/SessionOne' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -367,6 +394,21 @@ paths:
       tags: [Sesi Permainan]
       summary: Hapus satu hasil misi 👑
       security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /activity:
+    get:
+      tags: [Dashboard & Profil]
+      summary: Log aktivitas (siapa menambah/mengubah/menghapus apa) 👑
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: action, in: query, schema: { type: string, enum: [created, updated, deleted, login] } }
+        - { name: subject, in: query, schema: { type: string, enum: [Card, Mission, GameSession, MissionResult, User] } }
+        - { name: q, in: query, description: Cari nama data atau pengguna, schema: { type: string } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
       responses:
         '200': { $ref: '#/components/responses/Ok' }
         '403': { $ref: '#/components/responses/Forbidden' }

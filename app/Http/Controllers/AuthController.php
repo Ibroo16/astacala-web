@@ -26,6 +26,7 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            \App\Models\ActivityLog::record('login', null, ['via' => ['old' => null, 'new' => 'web']], Auth::user());
             $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'))

@@ -49,5 +49,7 @@ Route::middleware(['auth', 'api.token'])->group(function () {
         Route::get('/missions', [PanelController::class, 'missions'])->name('missions');
         Route::get('/missions/create', [PanelController::class, 'missionForm'])->name('missions.create');
         Route::get('/missions/{id}/edit', [PanelController::class, 'missionForm'])->whereNumber('id')->name('missions.edit');
+
+        Route::get('/activity', [PanelController::class, 'activity'])->name('activity');
     });
 });

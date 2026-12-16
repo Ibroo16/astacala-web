@@ -19,6 +19,11 @@ class PanelController extends Controller
         return view('panel.profile');
     }
 
+    public function activity()
+    {
+        return view('panel.activity');
+    }
+
     public function cards()
     {
         return view('panel.cards.index');
