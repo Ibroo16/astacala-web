@@ -17,6 +17,7 @@
     <script src="{{ asset('js/animations.js') }}?v={{ filemtime(public_path('js/animations.js')) }}" defer></script>
 </head>
 <body class="@yield('body_class')">
+@include('partials.loader')
 
 <header class="topbar">
     <div class="container topbar__inner">
