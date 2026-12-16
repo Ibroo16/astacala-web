@@ -283,4 +283,12 @@ class ApiTest extends TestCase
             'effect' => 'Maju 1 langkah.'], $this->admin())->assertCreated()->json('data.id');
         $this->getJson("/api/cards/$id")->assertJsonPath('data.type', 'special');
     }
+
+    public function test_api_root_lists_endpoints(): void
+    {
+        $this->getJson('/api')->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.status', 'online')
+            ->assertJsonFragment(['path' => '/api/missions']);
+    }
 }

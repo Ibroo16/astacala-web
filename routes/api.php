@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GameSessionController;
+use App\Http\Controllers\Api\InfoController;
 use App\Http\Controllers\Api\MissionController;
 use App\Http\Controllers\Api\MissionResultController;
 use App\Http\Controllers\Api\OptionsController;
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 | Format respons: { "success": true|false, "message": "...", "data": ... }
 | Dokumentasi lengkap: API.md
 */
+
+// ---------- Info API (GET /api) ----------
+Route::get('/', InfoController::class);
 
 // ---------- Auth (publik) ----------
 Route::middleware('throttle:10,1')->group(function () {

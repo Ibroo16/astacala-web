@@ -51,6 +51,7 @@ Gagal:
 
 | Method       | Endpoint                         | Keterangan                                   | Akses |
 |--------------|----------------------------------|----------------------------------------------|-------|
+| GET          | `/` (yaitu `/api`)               | Info API + daftar semua endpoint             | publik |
 | POST         | `/register`                      | Daftar akun pemain, dapat token              | publik |
 | POST         | `/login`                         | Login, dapat token                           | publik |
 | GET          | `/me`                            | Data akun yang login                         | 🔒 |
