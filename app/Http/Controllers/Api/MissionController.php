@@ -27,7 +27,7 @@ class MissionController extends Controller
         $search   = trim((string) $request->query('q'));
 
         $missions = Mission::query()
-            ->with('card')
+            ->with(['card', 'clueCard'])
             ->when(array_key_exists($category, Mission::CATEGORIES), fn ($q) => $q->where('category', $category))
             ->when($request->filled('active'), fn ($q) => $q->where('is_active', $request->boolean('active')))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
@@ -43,21 +43,21 @@ class MissionController extends Controller
 
     public function show(Mission $mission)
     {
-        return $this->ok($this->item(new MissionResource($mission->load('card'))), 'Detail misi.');
+        return $this->ok($this->item(new MissionResource($mission->load(['card', 'clueCard']))), 'Detail misi.');
     }
 
     public function store(Request $request)
     {
         $mission = Mission::create($this->validated($request));
 
-        return $this->created($this->item(new MissionResource($mission->load('card'))), 'Misi berhasil ditambahkan.');
+        return $this->created($this->item(new MissionResource($mission->load(['card', 'clueCard']))), 'Misi berhasil ditambahkan.');
     }
 
     public function update(Request $request, Mission $mission)
     {
         $mission->update($this->validated($request, $request->isMethod('patch')));
 
-        return $this->ok($this->item(new MissionResource($mission->fresh('card'))), 'Misi berhasil diperbarui.');
+        return $this->ok($this->item(new MissionResource($mission->fresh(['card', 'clueCard']))), 'Misi berhasil diperbarui.');
     }
 
     public function destroy(Mission $mission)
@@ -71,7 +71,7 @@ class MissionController extends Controller
     {
         $req = $partial ? 'sometimes' : 'required';
 
-        return $request->validate([
+        $data = $request->validate([
             'pos'          => [$req, 'integer', 'between:0,50'],
             'title'        => [$req, 'string', 'max:100'],
             'category'     => [$req, Rule::in(array_keys(Mission::CATEGORIES))],
@@ -82,7 +82,15 @@ class MissionController extends Controller
             'stamina_cost' => ['nullable', 'integer', 'between:0,10'],
             'gives_clue'   => ['sometimes', 'boolean'],
             'card_id'      => ['nullable', 'integer', 'exists:cards,id'],
+            'clue_card_id' => ['nullable', 'integer', Rule::exists('cards', 'id')->where('type', 'clue')],
             'is_active'    => ['sometimes', 'boolean'],
         ]);
+
+        // misi yang punya Clue Card otomatis "memberi clue"
+        if (! empty($data['clue_card_id'])) {
+            $data['gives_clue'] = true;
+        }
+
+        return $data;
     }
 }

@@ -30,6 +30,9 @@ class OptionsController extends Controller
             'player_roles'       => $list(GameSession::ROLES),
             'result_statuses'    => $list(MissionResult::STATUSES),
             'cards'              => Card::orderBy('type')->orderBy('name')->get(['id', 'name', 'type']),
+            'clue_cards'         => Card::where('type', 'clue')->orderBy('clue_number')->orderBy('name')->get()
+                ->map(fn ($c) => ['value' => $c->id, 'label' => ($c->clue_number ? 'Clue '.$c->clue_number.' · ' : '').$c->name])
+                ->values(),
         ], 'Daftar pilihan.');
     }
 }

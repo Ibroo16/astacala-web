@@ -31,6 +31,15 @@ class MissionResource extends JsonResource
                 'type'      => $this->card->type,
                 'image_url' => $this->card->image ? asset($this->card->image) : null,
             ] : null),
+            'clue_card_id'   => $this->clue_card_id,
+            'clue_card'      => $this->whenLoaded('clueCard', fn () => $this->clueCard ? [
+                'id'          => $this->clueCard->id,
+                'name'        => $this->clueCard->name,
+                'clue_number' => $this->clueCard->clue_number,
+                'description' => $this->clueCard->description,
+                'effect'      => $this->clueCard->effect,
+                'image_url'   => $this->clueCard->image ? asset($this->clueCard->image) : null,
+            ] : null),
             'created_at'     => $this->created_at?->toIso8601String(),
             'updated_at'     => $this->updated_at?->toIso8601String(),
         ];

@@ -12,6 +12,7 @@ class Card extends Model
         'item'      => 'Item Card',
         'place'     => 'Place Card',
         'action'    => 'Action Card',
+        'clue'      => 'Story/Clue Card',
     ];
 
     protected $fillable = [
@@ -23,6 +24,7 @@ class Card extends Model
         'ability',
         'effect',
         'stamina_cost',
+        'clue_number',
         'image',
     ];
 
@@ -31,12 +33,19 @@ class Card extends Model
         return [
             'rarity'       => 'integer',
             'stamina_cost' => 'integer',
+            'clue_number'  => 'integer',
         ];
     }
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Misi yang memberikan Clue Card ini */
+    public function clueMissions()
+    {
+        return $this->hasMany(Mission::class, 'clue_card_id');
     }
 
     public function missions()

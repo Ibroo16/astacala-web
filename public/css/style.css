@@ -136,7 +136,7 @@ h3 { font-size: 1rem; letter-spacing: .04em; margin: 1.1rem 0 .3rem; }
 .section__title { text-align: center; font-size: 1.7rem; margin-bottom: 1.2rem; }
 .section__title::after { content: "✦ ✦ ✦"; display: block; font-size: .8rem; color: var(--gold-dark); margin-top: .3rem; letter-spacing: .4em; }
 
-.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.types { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
 .type-box {
     display: block; text-decoration: none; color: var(--ink);
     background: var(--parchment); border: 2px solid var(--line); border-top: 6px solid var(--c);
@@ -150,6 +150,7 @@ h3 { font-size: 1rem; letter-spacing: .04em; margin: 1.1rem 0 .3rem; }
 .type-box--item { --c: var(--item); }
 .type-box--place { --c: var(--place); }
 .type-box--action { --c: var(--action); }
+.type-box--clue { --c: var(--clue); }
 
 /* ---------- Badges & stars ---------- */
 .badge {
@@ -161,6 +162,7 @@ h3 { font-size: 1rem; letter-spacing: .04em; margin: 1.1rem 0 .3rem; }
 .badge--item { --c: var(--item); }
 .badge--place { --c: var(--place); }
 .badge--action { --c: var(--action); }
+.badge--clue { --c: var(--clue); }
 .stars { color: #a7741d; letter-spacing: .08em; font-size: 1rem; }
 .stars--lg { font-size: 1.5rem; margin: .2rem 0 0; }
 .cost { color: var(--action); font-weight: 700; font-size: 1.1rem; }
@@ -178,6 +180,7 @@ h3 { font-size: 1rem; letter-spacing: .04em; margin: 1.1rem 0 .3rem; }
 .tabs a.tab--item.active { background: var(--item); border-color: var(--item); }
 .tabs a.tab--place.active { background: var(--place); border-color: var(--place); }
 .tabs a.tab--action.active { background: var(--action); border-color: var(--action); }
+.tabs a.tab--clue.active { background: var(--clue); border-color: var(--clue); }
 .search { display: flex; gap: .4rem; }
 .search input { width: 260px; }
 
@@ -225,7 +228,7 @@ input[type=file] { font: inherit; font-size: .95rem; }
 .img-preview { border: 2px dashed var(--line); border-radius: 10px; padding: .4rem; background: rgba(255,255,255,.4); }
 .img-preview img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
 
-.type-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.type-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
 .type-picker__opt { cursor: pointer; }
 .type-picker__opt input { position: absolute; opacity: 0; pointer-events: none; }
 .type-picker__opt span {
@@ -239,6 +242,7 @@ input[type=file] { font: inherit; font-size: .95rem; }
 .type-picker__opt--item { --c: var(--item); }
 .type-picker__opt--place { --c: var(--place); }
 .type-picker__opt--action { --c: var(--action); }
+.type-picker__opt--clue { --c: var(--clue); }
 
 /* ---------- Auth ---------- */
 .auth { display: grid; place-items: center; padding: 1.5rem 0; }
@@ -260,6 +264,7 @@ a.stat:hover { color: var(--ink); transform: translateY(-2px); }
 .stat--item { --c: var(--item); }
 .stat--place { --c: var(--place); }
 .stat--action { --c: var(--action); }
+.stat--clue { --c: var(--clue); }
 
 .table-wrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; }
@@ -333,6 +338,7 @@ a.stat:hover { color: var(--ink); transform: translateY(-2px); }
     .hero__inner, .detail { grid-template-columns: 1fr; }
     .detail__img { max-width: 340px; margin-inline: auto; }
     .types { grid-template-columns: repeat(2, 1fr); }
+    .type-picker { grid-template-columns: repeat(3, 1fr); }
     .stats { grid-template-columns: repeat(3, 1fr); }
     .form-grid { grid-template-columns: 1fr; }
     .form-col--img { max-width: 280px; }
@@ -362,7 +368,7 @@ a.stat:hover { color: var(--ink); transform: translateY(-2px); }
 /* ==========================================================
    Panel (dashboard, kelola misi/kartu, riwayat sesi)
    ========================================================== */
-:root { --mystery: #6b3fa0; }
+:root { --mystery: #6b3fa0; --clue: #6b3fa0; }
 
 .role-chip {
     display: inline-block; margin-left: .3rem; font-style: normal; font-family: "Cinzel", serif; font-weight: 700;
@@ -423,7 +429,7 @@ a.stat:hover { color: var(--ink); transform: translateY(-2px); }
 .bar__fill { display: block; height: 100%; border-radius: 999px; background: var(--gold); min-width: 2px; transition: width .5s; }
 .bar__fill--item { background: var(--item); } .bar__fill--place { background: var(--place); }
 .bar__fill--action { background: var(--action); } .bar__fill--character { background: var(--character); }
-.bar__fill--mystery { background: var(--mystery); } .bar__fill--gold { background: #c48f32; }
+.bar__fill--mystery { background: var(--mystery); } .bar__fill--clue { background: var(--clue); } .bar__fill--gold { background: #c48f32; }
 .bar__num { font-family: "Cinzel", serif; font-weight: 900; text-align: right; }
 
 .form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
@@ -466,3 +472,12 @@ a.stat:hover { color: var(--ink); transform: translateY(-2px); }
 .badge { white-space: nowrap; }
 .error:empty { display: none; }
 .panel--flush .table { min-width: 860px; }
+
+/* ---------- Story / Clue Card ---------- */
+.clue-tag {
+    display: inline-block; font-family: "Cinzel", serif; font-weight: 700; font-size: .78rem;
+    color: var(--clue); background: rgba(107, 63, 160, .1); border: 1px solid rgba(107, 63, 160, .35);
+    border-radius: 999px; padding: .05rem .55rem; margin-top: .3rem;
+}
+.clue-tag--lg { font-size: .95rem; padding: .2rem .8rem; margin: .6rem 0 0; }
+.clue-chip { background: rgba(107, 63, 160, .1); border-color: rgba(107, 63, 160, .45); color: #4b2a75; }

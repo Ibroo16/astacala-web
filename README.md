@@ -22,7 +22,10 @@ Pemrograman Web Interaktif 2). Satu database dipakai bersama oleh **web admin** 
 - Validasi input, respons JSON seragam `{ success, message, data }`
 - Kode status jelas: 200, 201, 401, 403, 404, 422
 
-**Data awal:** 18 kartu (dengan gambar), 9 misi contoh (pos 1–9), 3 sesi contoh.
+**Data awal:** 21 kartu dengan gambar (termasuk 3 Story/Clue Card), 9 misi contoh (pos 1–9), 3 sesi contoh.
+
+**Story/Clue Card:** jenis kartu kelima (`clue`) dengan urutan 1–3. Setiap misi bisa menautkan satu Clue Card
+(Panel Admin → Misi → *Story/Clue Card yang didapat*). Detail sesi menampilkan Clue Card yang sudah terkumpul.
 
 ## Akun Bawaan
 
@@ -131,8 +134,8 @@ postman/                             -> koleksi Postman
 | Tabel              | Isi                                                                                          |
 |--------------------|----------------------------------------------------------------------------------------------|
 | `users`            | akun; kolom `is_admin` membedakan admin dan pemain                                           |
-| `cards`            | kartu Character / Item / Place / Action                                                       |
-| `missions`         | misi per pos: kategori (gunung / puzzle / misteri), jenis AR, cerita, cara selesai, hadiah, stamina, clue, kartu terkait, aktif |
+| `cards`            | kartu Character / Item / Place / Action / Story-Clue (`clue_number` 1–3 untuk clue)           |
+| `missions`         | misi per pos: kategori (gunung / puzzle / misteri), jenis AR, cerita, cara selesai, hadiah, stamina, clue, kartu terkait, Clue Card (`clue_card_id`), aktif |
 | `game_sessions`    | sesi dari mobile: kode, regu, pemain + peran, status, ending, pos, stamina, clue, waktu       |
 | `mission_results`  | hasil tiap misi dalam sesi: berhasil / gagal / dilewati, skor, perubahan stamina, clue       |
 

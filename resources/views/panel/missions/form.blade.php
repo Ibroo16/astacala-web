@@ -69,6 +69,12 @@
                 </label>
             </div>
 
+            <label class="field">
+                <span>Story/Clue Card yang didapat <em class="muted">(kalau misi berhasil)</em></span>
+                <select name="clue_card_id" data-options="clue_cards" data-empty="— tidak memberi clue card —"></select>
+                <small class="error" data-error-for="clue_card_id"></small>
+            </label>
+
             <div class="form-row form-row--checks">
                 <label class="check"><input type="checkbox" name="gives_clue" value="1"><span>Memberi Story/Clue Card</span></label>
                 <label class="check"><input type="checkbox" name="is_active" value="1" checked><span>Aktif (tampil di aplikasi mobile)</span></label>

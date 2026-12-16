@@ -18,6 +18,9 @@
         <div class="panel detail__info">
             <span class="badge badge--{{ $card->type }}">{{ $card->type_label }}</span>
             <h1 class="detail__name">{{ $card->name }}</h1>
+            @if ($card->type === 'clue')
+                <p class="clue-tag clue-tag--lg">🗝️ Clue {{ $card->clue_number ?: '?' }} dari 3</p>
+            @endif
             @if ($card->rarity)
                 <p class="stars stars--lg" title="{{ $card->rarity }} bintang">{{ $card->stars }}</p>
             @endif
@@ -43,6 +46,17 @@
                 Dibuat oleh {{ $card->user->name ?? '—' }} &middot;
                 diperbarui {{ $card->updated_at->diffForHumans() }}
             </p>
+
+            @if ($card->type === 'clue')
+                @if ($card->clueMissions->isNotEmpty())
+                    <h3>Didapat dari Misi</h3>
+                    <ul class="plain-list">
+                        @foreach ($card->clueMissions->sortBy('pos') as $mission)
+                            <li>Pos {{ $mission->pos }} &middot; {{ $mission->title }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            @endif
 
             @if ($card->missions->isNotEmpty())
                 <h3>Dipakai di Misi</h3>

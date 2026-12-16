@@ -5,6 +5,9 @@
     <div class="tile__body">
         <span class="badge badge--{{ $card->type }}">{{ ucfirst($card->type) }}</span>
         <h3>{{ $card->name }}</h3>
+        @if ($card->type === 'clue' && $card->clue_number)
+            <span class="clue-tag">🗝️ Clue {{ $card->clue_number }} / 3</span>
+        @endif
         @if ($card->rarity)
             <span class="stars" title="{{ $card->rarity }} bintang">{{ $card->stars }}</span>
         @endif

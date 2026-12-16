@@ -58,7 +58,7 @@ class GameSessionController extends Controller
         $this->authorizeSession($request, $session);
 
         return $this->ok(
-            $this->item(new GameSessionResource($session->load(['user', 'results.mission'])->loadCount('results'))),
+            $this->item(new GameSessionResource($session->load(['user', 'results.mission.clueCard'])->loadCount('results'))),
             'Detail sesi permainan.'
         );
     }
@@ -77,7 +77,7 @@ class GameSessionController extends Controller
         $session->update($data);
 
         return $this->ok(
-            $this->item(new GameSessionResource($session->fresh(['user', 'results.mission'])->loadCount('results'))),
+            $this->item(new GameSessionResource($session->fresh(['user', 'results.mission.clueCard'])->loadCount('results'))),
             'Sesi permainan diperbarui.'
         );
     }

@@ -25,7 +25,7 @@ class CardController extends Controller
 
     public function show(Card $card)
     {
-        $card->load(['user', 'missions']);
+        $card->load(['user', 'missions', 'clueMissions']);
 
         return view('cards.show', compact('card'));
     }

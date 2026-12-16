@@ -38,7 +38,7 @@ class MissionResultController extends Controller
 
         $result = $session->results()->create($data);
 
-        return $this->created($this->item(new MissionResultResource($result->load('mission'))), 'Hasil misi tersimpan.');
+        return $this->created($this->item(new MissionResultResource($result->load('mission.clueCard'))), 'Hasil misi tersimpan.');
     }
 
     public function destroy(MissionResult $result)

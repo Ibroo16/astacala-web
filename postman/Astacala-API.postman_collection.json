@@ -687,6 +687,48 @@
           ]
         },
         {
+          "name": "List Story/Clue Card",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cards?type=clue",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "clue"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('format respons seragam', () => { const j = pm.response.json(); pm.expect(j).to.have.property('success'); pm.expect(j).to.have.property('message'); });",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Jenis kartu",
           "request": {
             "method": "GET",
@@ -769,6 +811,57 @@
                   "pm.test('format respons seragam', () => { const j = pm.response.json(); pm.expect(j).to.have.property('success'); pm.expect(j).to.have.property('message'); });",
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json(); if (j.success && j.data) { pm.collectionVariables.set('card_id', j.data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah Clue Card (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cards",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"clue\",\n  \"name\": \"Peta Robek\",\n  \"clue_number\": 2,\n  \"description\": \"Potongan peta lama dengan tanda silang.\",\n  \"effect\": \"Simpan kartu ini. Kumpulkan 3 Clue Card untuk membuka True / Good Ending.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('format respons seragam', () => { const j = pm.response.json(); pm.expect(j).to.have.property('success'); pm.expect(j).to.have.property('message'); });",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
                 ]
               }
             }

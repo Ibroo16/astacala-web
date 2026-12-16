@@ -25,7 +25,7 @@ class Mission extends Model
 
     protected $fillable = [
         'pos', 'title', 'category', 'ar_type', 'description', 'objective',
-        'reward', 'stamina_cost', 'gives_clue', 'card_id', 'is_active',
+        'reward', 'stamina_cost', 'gives_clue', 'card_id', 'clue_card_id', 'is_active',
     ];
 
     protected function casts(): array
@@ -41,6 +41,12 @@ class Mission extends Model
     public function card()
     {
         return $this->belongsTo(Card::class);
+    }
+
+    /** Story/Clue Card yang didapat dari misi ini */
+    public function clueCard()
+    {
+        return $this->belongsTo(Card::class, 'clue_card_id');
     }
 
     public function results()

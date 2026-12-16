@@ -24,7 +24,8 @@ trait ManagesCards
                       ->orWhere('description', 'like', "%{$search}%");
                 });
             })
-            ->orderByRaw("CASE type WHEN 'character' THEN 1 WHEN 'item' THEN 2 WHEN 'place' THEN 3 ELSE 4 END")
+            ->orderByRaw("CASE type WHEN 'character' THEN 1 WHEN 'item' THEN 2 WHEN 'place' THEN 3 WHEN 'action' THEN 4 ELSE 5 END")
+            ->orderBy('clue_number')
             ->orderBy('name');
     }
 
@@ -44,10 +45,18 @@ trait ManagesCards
             'ability'      => ['nullable', 'string', 'max:100'],
             'effect'       => ['nullable', 'string', 'max:2000'],
             'stamina_cost' => ['nullable', 'integer', 'between:0,10'],
+            'clue_number'  => ['nullable', 'integer', 'between:1,3'],
             'image'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         unset($data['image']); // file ditangani terpisah
+
+        // urutan clue hanya dipakai kartu berjenis "clue"
+        $card = $request->route('card');
+        $type = $data['type'] ?? ($card instanceof Card ? $card->type : null);
+        if ($type !== null && $type !== 'clue') {
+            $data['clue_number'] = null;
+        }
 
         return $data;
     }

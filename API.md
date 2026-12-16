@@ -135,7 +135,7 @@ Untuk pemain: `sessions` hanya menghitung sesi miliknya, `users` = `null`.
 ## Pilihan (untuk dropdown)
 
 ### GET `/options`
-Berisi: `card_types`, `mission_categories`, `ar_types`, `session_statuses`, `endings`, `player_roles`, `result_statuses`, dan `cards` (id + nama).
+Berisi: `card_types`, `mission_categories`, `ar_types`, `session_statuses`, `endings`, `player_roles`, `result_statuses`, `cards` (id + nama), dan `clue_cards` (Story/Clue Card untuk dropdown misi).
 Setiap pilihan berbentuk `{ "value": "dunia_360", "label": "Dunia 360°" }`.
 
 | Pilihan              | Nilai                                                                          |
@@ -146,7 +146,7 @@ Setiap pilihan berbentuk `{ "value": "dunia_360", "label": "Dunia 360°" }`.
 | Ending               | `good`, `neutral`, `bad`                                                       |
 | Peran pemain         | `pathfinder`, `quartermaster`, `chronicler`, `raka_pratama`                    |
 | Hasil misi           | `berhasil`, `gagal`, `dilewati`                                                |
-| Jenis kartu          | `character`, `item`, `place`, `action`                                        |
+| Jenis kartu          | `character`, `item`, `place`, `action`, `clue` (Story/Clue Card)               |
 
 ---
 
@@ -165,7 +165,8 @@ Setiap pilihan berbentuk `{ "value": "dunia_360", "label": "Dunia 360°" }`.
 | `reward`       | string  |       | hadiah / akibat                            |
 | `stamina_cost` | integer |       | 0–10                                       |
 | `gives_clue`   | boolean |       | memberi Story/Clue Card                    |
-| `card_id`      | integer |       | id kartu terkait                           |
+| `card_id`      | integer |       | id kartu terkait (target AR)               |
+| `clue_card_id` | integer |       | id Story/Clue Card yang didapat bila misi berhasil (harus kartu jenis `clue`); otomatis membuat `gives_clue` = `true` |
 | `is_active`    | boolean |       | default `true`                             |
 
 ### GET `/missions`
@@ -184,6 +185,8 @@ Diurutkan berdasarkan nomor pos. Aplikasi mobile sebaiknya memakai `?active=1`.
       "description": "...", "objective": "...", "reward": "Story/Clue Card pertama.",
       "stamina_cost": 1, "gives_clue": true, "is_active": true,
       "card_id": 10, "card": { "id": 10, "name": "Pos Pendakian", "type": "place", "image_url": "http://.../images/cards/pos-pendakian.jpg" },
+      "clue_card_id": 19,
+      "clue_card": { "id": 19, "name": "Rol Film Tua", "clue_number": 1, "description": "...", "effect": "...", "image_url": "http://.../images/cards/clue-1-rol-film.jpg" },
       "created_at": "...", "updated_at": "..."
     }
   ],
@@ -212,18 +215,20 @@ Diurutkan berdasarkan nomor pos. Aplikasi mobile sebaiknya memakai `?active=1`.
 
 | Field          | Tipe    | Wajib | Keterangan                                   |
 |----------------|---------|-------|----------------------------------------------|
-| `type`         | string  | ya    | `character`, `item`, `place`, `action`       |
+| `type`         | string  | ya    | `character`, `item`, `place`, `action`, `clue` |
 | `name`         | string  | ya    | maks 100 karakter                            |
 | `description`  | string  | ya    | penjelasan / guide                           |
 | `rarity`       | integer |       | 1–5 bintang (item & place)                   |
 | `ability`      | string  |       | nama special ability (character)             |
 | `effect`       | string  |       | efek / isi special ability                   |
 | `stamina_cost` | integer |       | 0–10 (action)                                |
+| `clue_number`  | integer |       | 1–3, urutan Story/Clue Card (hanya jenis `clue`) |
 | `image`        | file    |       | jpg/png/webp, maks 2 MB (kirim form-data)    |
 | `remove_image` | boolean |       | `1` untuk menghapus gambar saat update       |
 
 ### GET `/cards`
 Query opsional: `type`, `q`, `per_page` (default 15), `page`.
+Contoh semua Story/Clue Card: `GET /cards?type=clue` (urut `clue_number`).
 
 ### POST `/cards` 👑
 JSON biasa, atau **form-data** kalau ada gambar.
@@ -293,7 +298,9 @@ Respons (`data`): `id`, `code` (otomatis, contoh `SES-7K2Q9A`), `status: "berjal
 ```
 
 ### GET `/sessions/{id}` 🔒
-Detail sesi + `players` + `results` (setiap hasil berisi `mission: { id, pos, title }`).
+Detail sesi + `players` + `results`. Setiap hasil berisi `mission: { id, pos, title, clue_card }`;
+`clue_card` (`{ id, name, clue_number, image_url }`) adalah Story/Clue Card dari misi itu.
+Clue yang sudah terkumpul = hasil dengan `clue_found: true` dan `mission.clue_card` terisi.
 
 ### GET `/sessions` 🔒
 Query opsional: `status`, `q` (kode atau nama regu), `per_page`, `page`.

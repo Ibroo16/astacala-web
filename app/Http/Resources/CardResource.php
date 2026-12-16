@@ -20,6 +20,7 @@ class CardResource extends JsonResource
             'ability'      => $this->ability,
             'effect'       => $this->effect,
             'stamina_cost' => $this->stamina_cost,
+            'clue_number'  => $this->clue_number,
             'image_url'    => $this->image ? asset($this->image) : null,
             'created_by'   => $this->whenLoaded('user', fn () => $this->user ? [
                 'id'   => $this->user->id,

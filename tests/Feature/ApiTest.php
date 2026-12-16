@@ -185,7 +185,8 @@ class ApiTest extends TestCase
     {
         $this->getJson('/api/dashboard', $this->admin())->assertOk()
             ->assertJsonPath('data.totals.missions', 9)
-            ->assertJsonPath('data.totals.cards', 18)
+            ->assertJsonPath('data.totals.cards', 21)
+            ->assertJsonPath('data.cards_by_type.clue', 3)
             ->assertJsonPath('data.totals.sessions', 3)
             ->assertJsonPath('data.cards_by_type.item', 5)
             ->assertJsonPath('data.sessions_by_ending.good', 1)
@@ -208,8 +209,65 @@ class ApiTest extends TestCase
         $this->seed();
         $this->assertSame('Diedit admin', Card::where('name', 'Push Up')->value('effect'));
         $this->assertSame('Diedit admin', Mission::where('pos', 1)->value('reward'));
-        $this->assertSame(18, Card::count());
+        $this->assertSame(21, Card::count());
         $this->postJson('/api/login', ['email' => 'admin@astacala.test', 'password' => 'baru12345'])->assertOk();
         $this->assertSame(3, GameSession::count());
+    }
+
+    public function test_clue_cards_are_listed_and_linked_to_missions(): void
+    {
+        $this->getJson('/api/cards?type=clue')->assertOk()
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.clue_number', 1)
+            ->assertJsonPath('data.0.type_label', 'Story/Clue Card');
+
+        $m = Mission::where('title', 'Film yang Tertinggal')->first();
+        $this->getJson("/api/missions/{$m->id}")->assertOk()
+            ->assertJsonPath('data.gives_clue', true)
+            ->assertJsonPath('data.clue_card.name', 'Rol Film Tua')
+            ->assertJsonPath('data.clue_card.clue_number', 1);
+
+        $this->getJson('/api/options')->assertOk()->assertJsonCount(3, 'data.clue_cards');
+    }
+
+    public function test_admin_manages_clue_cards_and_mission_link(): void
+    {
+        $h = $this->admin();
+        $clueId = $this->postJson('/api/cards', [
+            'type' => 'clue', 'name' => 'Peta Robek', 'description' => 'Potongan peta lama.', 'clue_number' => 2,
+        ], $h)->assertCreated()->assertJsonPath('data.clue_number', 2)->json('data.id');
+
+        // clue_number di luar 1-3 ditolak
+        $this->postJson('/api/cards', ['type' => 'clue', 'name' => 'X', 'description' => 'Y', 'clue_number' => 5], $h)
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['clue_number']]);
+
+        // kartu bukan clue: clue_number diabaikan
+        $this->postJson('/api/cards', ['type' => 'item', 'name' => 'Senter', 'description' => 'Y', 'clue_number' => 1], $h)
+            ->assertCreated()->assertJsonPath('data.clue_number', null);
+
+        // misi hanya boleh menautkan kartu berjenis clue
+        $item = Card::where('type', 'item')->first();
+        $this->postJson('/api/missions', ['pos' => 11, 'title' => 'Uji', 'category' => 'misteri', 'description' => 'D',
+            'clue_card_id' => $item->id], $h)->assertStatus(422)->assertJsonStructure(['errors' => ['clue_card_id']]);
+
+        $mid = $this->postJson('/api/missions', ['pos' => 11, 'title' => 'Uji', 'category' => 'misteri', 'description' => 'D',
+            'clue_card_id' => $clueId], $h)->assertCreated()
+            ->assertJsonPath('data.gives_clue', true)
+            ->assertJsonPath('data.clue_card.name', 'Peta Robek')->json('data.id');
+
+        // hapus clue card -> misi tetap ada, tautannya kosong
+        $this->deleteJson("/api/cards/$clueId", [], $h)->assertOk();
+        $this->getJson("/api/missions/$mid")->assertOk()->assertJsonPath('data.clue_card_id', null);
+    }
+
+    public function test_session_detail_shows_collected_clue_card(): void
+    {
+        $h = $this->player();
+        $sid = $this->postJson('/api/sessions', ['team_name' => 'Regu Clue'], $h)->json('data.id');
+        $m = Mission::where('title', 'Kode di Batu Tua')->first();
+        $this->postJson("/api/sessions/$sid/results", ['mission_id' => $m->id, 'status' => 'berhasil', 'clue_found' => true], $h)
+            ->assertCreated()->assertJsonPath('data.mission.clue_card.name', 'Simbol di Batu');
+        $this->getJson("/api/sessions/$sid", $h)->assertOk()
+            ->assertJsonPath('data.results.0.mission.clue_card.clue_number', 2);
     }
 }

@@ -55,6 +55,8 @@ return [
         'gives_clue'   => 'Clue',
         'card_id'      => 'Kartu terkait',
         'is_active'    => 'Status aktif',
+        'clue_number'  => 'Urutan clue',
+        'clue_card_id' => 'Clue Card',
         // sesi & hasil misi
         'team_name'       => 'Nama regu',
         'players'         => 'Pemain',

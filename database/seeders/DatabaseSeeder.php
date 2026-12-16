@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CardSeeder::class,
             MissionSeeder::class,
+            ClueCardSeeder::class,
             GameSessionSeeder::class,
         ]);
     }

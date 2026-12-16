@@ -18,6 +18,12 @@ class MissionResultResource extends JsonResource
                 'id'    => $this->mission->id,
                 'pos'   => $this->mission->pos,
                 'title' => $this->mission->title,
+                'clue_card' => $this->mission->relationLoaded('clueCard') && $this->mission->clueCard ? [
+                    'id'          => $this->mission->clueCard->id,
+                    'name'        => $this->mission->clueCard->name,
+                    'clue_number' => $this->mission->clueCard->clue_number,
+                    'image_url'   => $this->mission->clueCard->image ? asset($this->mission->clueCard->image) : null,
+                ] : null,
             ] : null),
             'status'          => $this->status,
             'status_label'    => \App\Models\MissionResult::STATUSES[$this->status] ?? $this->status,

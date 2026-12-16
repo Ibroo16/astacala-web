@@ -257,13 +257,13 @@
                 sessions_by_status: { berjalan: 'Berjalan', selesai: 'Selesai', gagal: 'Gagal' },
                 sessions_by_ending: { good: 'Good Ending', neutral: 'Neutral Ending', bad: 'Bad Ending' },
                 missions_by_category: { gunung: 'Gunung', puzzle: 'Puzzle STEAM', misteri: 'Misteri' },
-                cards_by_type: { character: 'Character', item: 'Item', place: 'Place', action: 'Action' },
+                cards_by_type: { character: 'Character', item: 'Item', place: 'Place', action: 'Action', clue: 'Story/Clue' },
             };
             const colors = {
                 sessions_by_status: { berjalan: 'place', selesai: 'item', gagal: 'action' },
                 sessions_by_ending: { good: 'item', neutral: 'gold', bad: 'action' },
                 missions_by_category: { gunung: 'character', puzzle: 'place', misteri: 'mystery' },
-                cards_by_type: { character: 'character', item: 'item', place: 'place', action: 'action' },
+                cards_by_type: { character: 'character', item: 'item', place: 'place', action: 'action', clue: 'clue' },
             };
             $$('[data-bars]', root).forEach((box) => {
                 const key = box.dataset.bars;
@@ -314,7 +314,7 @@
                         <td><img src="${esc(c.image_url || '')}" alt="" class="thumb" onerror="this.style.visibility='hidden'"></td>
                         <td><strong>${esc(c.name)}</strong><br><span class="muted small">${esc((c.description || '').slice(0, 70))}${(c.description || '').length > 70 ? '…' : ''}</span></td>
                         <td><span class="badge badge--${esc(c.type)}">${esc(c.type)}</span></td>
-                        <td class="stars nowrap">${c.rarity ? stars(c.rarity) : '—'}</td>
+                        <td class="stars nowrap">${c.type === 'clue' ? `<span class="clue-tag">Clue ${c.clue_number ?? '?'} / 3</span>` : (c.rarity ? stars(c.rarity) : '—')}</td>
                         <td>${c.stamina_cost ?? '—'}</td>
                         <td class="nowrap">${fmtDate(c.updated_at)}</td>
                         <td class="right nowrap">
@@ -346,7 +346,8 @@
             const type = currentType();
             $$('[data-show]', form).forEach((el) => { el.style.display = el.dataset.show.split(' ').includes(type) ? '' : 'none'; });
             $$('[data-label-default]', form).forEach((el) => {
-                el.textContent = (type === 'character' && el.dataset.labelCharacter) || el.dataset.labelDefault;
+                const key = 'label' + type.charAt(0).toUpperCase() + type.slice(1);
+                el.textContent = el.dataset[key] || el.dataset.labelDefault;
             });
         };
         $$('input[name="type"]', form).forEach((r) => r.addEventListener('change', refreshType));
@@ -409,7 +410,7 @@
                         <td>${badge('category', m.category, m.category_label)}</td>
                         <td>${esc(m.ar_type_label || '—')}</td>
                         <td>${m.stamina_cost ?? '—'}</td>
-                        <td>${m.gives_clue ? '<span title="Memberi Story/Clue Card">🗝️</span>' : '—'}</td>
+                        <td>${m.clue_card ? `<span class="badge badge--clue" title="Story/Clue Card">🗝️ ${esc(m.clue_card.name)}</span>` : (m.gives_clue ? '<span title="Memberi clue (belum dipilih kartunya)">🗝️</span>' : '—')}</td>
                         <td>${m.card ? esc(m.card.name) : '—'}</td>
                         <td>${m.is_active ? '<span class="badge badge--item">Aktif</span>' : '<span class="badge badge--muted">Nonaktif</span>'}</td>
                         <td class="right nowrap">
@@ -445,6 +446,11 @@
         }
         bindDelete(root);
 
+        // memilih Clue Card otomatis mencentang "Memberi Story/Clue Card"
+        form.clue_card_id.addEventListener('change', () => {
+            if (form.clue_card_id.value) form.gives_clue.checked = true;
+        });
+
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearErrors(form);
@@ -459,6 +465,7 @@
                 reward: form.reward.value.trim() || null,
                 stamina_cost: num(form.stamina_cost.value),
                 card_id: num(form.card_id.value),
+                clue_card_id: num(form.clue_card_id.value),
                 gives_clue: form.gives_clue.checked,
                 is_active: form.is_active.checked,
             };
@@ -540,6 +547,14 @@
                     <div><dt>Mulai</dt><dd>${fmtDate(s.started_at)}</dd></div>
                     <div><dt>Selesai</dt><dd>${fmtDate(s.finished_at)}</dd></div>
                 </dl>
+                ${(() => {
+                    const found = (s.results || []).filter((r) => r.clue_found && r.mission?.clue_card)
+                        .map((r) => r.mission.clue_card)
+                        .sort((a, b) => (a.clue_number ?? 9) - (b.clue_number ?? 9));
+                    return found.length
+                        ? `<div class="session-head__notes"><strong>Clue Card terkumpul:</strong> <div class="chips">${found.map((c) => `<span class="chip clue-chip">🗝️ Clue ${c.clue_number ?? '?'} · ${esc(c.name)}</span>`).join('')}</div></div>`
+                        : '';
+                })()}
                 ${s.notes ? `<p class="session-head__notes"><strong>Catatan:</strong> ${esc(s.notes)}</p>` : ''}`;
 
             const results = (s.results || []).slice().sort((a, b) => (a.mission?.pos ?? 99) - (b.mission?.pos ?? 99));
@@ -551,7 +566,7 @@
                     <td>${badge('status', r.status, r.status_label)}</td>
                     <td>${r.score ?? '—'}</td>
                     <td class="${r.stamina_change < 0 ? 'neg' : r.stamina_change > 0 ? 'pos-num' : ''}">${r.stamina_change > 0 ? '+' : ''}${r.stamina_change}</td>
-                    <td>${r.clue_found ? '🗝️' : '—'}</td>
+                    <td>${r.clue_found ? (r.mission?.clue_card ? `<span class="badge badge--clue">🗝️ ${esc(r.mission.clue_card.name)}</span>` : '🗝️') : '—'}</td>
                     <td class="nowrap">${fmtDate(r.created_at)}</td>
                     ${isAdmin ? `<td class="right"><button type="button" class="btn btn--red btn--sm" data-delete="/results/${r.id}" data-name="hasil misi ini">Hapus</button></td>` : ''}
                 </tr>`).join('') : rowMsg(cols, 'Belum ada hasil misi yang dikirim.');

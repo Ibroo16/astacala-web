@@ -45,7 +45,7 @@
                     </label>
 
                     <label class="field">
-                        <span data-label-character="Guide (penjelasan karakter)" data-label-default="Penjelasan">Penjelasan</span>
+                        <span data-label-character="Guide (penjelasan karakter)" data-label-clue="Isi cerita / petunjuk" data-label-default="Penjelasan">Penjelasan</span>
                         <textarea name="description" rows="3" maxlength="2000" required placeholder="Deskripsi singkat kartu"></textarea>
                         <small class="error" data-error-for="description"></small>
                     </label>
@@ -60,6 +60,17 @@
                         <span data-label-character="Isi Special Ability" data-label-default="Efek">Efek</span>
                         <textarea name="effect" rows="3" maxlength="2000" placeholder="contoh: Maju 1 langkah."></textarea>
                         <small class="error" data-error-for="effect"></small>
+                    </label>
+
+                    <label class="field" data-show="clue">
+                        <span>Urutan Clue</span>
+                        <select name="clue_number">
+                            <option value="">— pilih —</option>
+                            @for ($i = 1; $i <= 3; $i++)
+                                <option value="{{ $i }}">Clue {{ $i }} dari 3</option>
+                            @endfor
+                        </select>
+                        <small class="error" data-error-for="clue_number"></small>
                     </label>
 
                     <label class="field" data-show="action">

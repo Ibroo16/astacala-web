@@ -29,7 +29,7 @@
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Pos</th><th>Misi</th><th>Kategori</th><th>Interaksi AR</th><th>Stamina</th><th>Clue</th><th>Kartu terkait</th><th>Status</th><th class="right">Aksi</th></tr>
+                    <tr><th>Pos</th><th>Misi</th><th>Kategori</th><th>Interaksi AR</th><th>Stamina</th><th>Clue Card</th><th>Kartu terkait</th><th>Status</th><th class="right">Aksi</th></tr>
                 </thead>
                 <tbody data-rows></tbody>
             </table>
