@@ -12,6 +12,7 @@ class Card extends Model
         'item'      => 'Item Card',
         'place'     => 'Place Card',
         'action'    => 'Action Card',
+        'special'   => 'Special Card',
         'clue'      => 'Story/Clue Card',
     ];
 

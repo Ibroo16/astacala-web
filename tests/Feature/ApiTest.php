@@ -185,7 +185,8 @@ class ApiTest extends TestCase
     {
         $this->getJson('/api/dashboard', $this->admin())->assertOk()
             ->assertJsonPath('data.totals.missions', 9)
-            ->assertJsonPath('data.totals.cards', 21)
+            ->assertJsonPath('data.totals.cards', 26)
+            ->assertJsonPath('data.cards_by_type.special', 5)
             ->assertJsonPath('data.cards_by_type.clue', 3)
             ->assertJsonPath('data.totals.sessions', 3)
             ->assertJsonPath('data.cards_by_type.item', 5)
@@ -209,7 +210,7 @@ class ApiTest extends TestCase
         $this->seed();
         $this->assertSame('Diedit admin', Card::where('name', 'Push Up')->value('effect'));
         $this->assertSame('Diedit admin', Mission::where('pos', 1)->value('reward'));
-        $this->assertSame(21, Card::count());
+        $this->assertSame(26, Card::count());
         $this->postJson('/api/login', ['email' => 'admin@astacala.test', 'password' => 'baru12345'])->assertOk();
         $this->assertSame(3, GameSession::count());
     }
@@ -269,5 +270,17 @@ class ApiTest extends TestCase
             ->assertCreated()->assertJsonPath('data.mission.clue_card.name', 'Simbol di Batu');
         $this->getJson("/api/sessions/$sid", $h)->assertOk()
             ->assertJsonPath('data.results.0.mission.clue_card.clue_number', 2);
+    }
+
+    public function test_special_cards_are_listed(): void
+    {
+        $this->getJson('/api/cards?type=special')->assertOk()
+            ->assertJsonPath('meta.total', 5)
+            ->assertJsonPath('data.0.type_label', 'Special Card');
+        $this->getJson('/api/options')->assertOk()->assertJsonFragment(['value' => 'special', 'label' => 'Special Card']);
+
+        $id = $this->postJson('/api/cards', ['type' => 'special', 'name' => 'Angin Baik', 'description' => 'D',
+            'effect' => 'Maju 1 langkah.'], $this->admin())->assertCreated()->json('data.id');
+        $this->getJson("/api/cards/$id")->assertJsonPath('data.type', 'special');
     }
 }

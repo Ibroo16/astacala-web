@@ -24,7 +24,7 @@ trait ManagesCards
                       ->orWhere('description', 'like', "%{$search}%");
                 });
             })
-            ->orderByRaw("CASE type WHEN 'character' THEN 1 WHEN 'item' THEN 2 WHEN 'place' THEN 3 WHEN 'action' THEN 4 ELSE 5 END")
+            ->orderByRaw("CASE type WHEN 'character' THEN 1 WHEN 'item' THEN 2 WHEN 'place' THEN 3 WHEN 'action' THEN 4 WHEN 'special' THEN 5 ELSE 6 END")
             ->orderBy('clue_number')
             ->orderBy('name');
     }

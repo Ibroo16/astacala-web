@@ -257,13 +257,13 @@
                 sessions_by_status: { berjalan: 'Berjalan', selesai: 'Selesai', gagal: 'Gagal' },
                 sessions_by_ending: { good: 'Good Ending', neutral: 'Neutral Ending', bad: 'Bad Ending' },
                 missions_by_category: { gunung: 'Gunung', puzzle: 'Puzzle STEAM', misteri: 'Misteri' },
-                cards_by_type: { character: 'Character', item: 'Item', place: 'Place', action: 'Action', clue: 'Story/Clue' },
+                cards_by_type: { character: 'Character', item: 'Item', place: 'Place', action: 'Action', special: 'Special', clue: 'Story/Clue' },
             };
             const colors = {
                 sessions_by_status: { berjalan: 'place', selesai: 'item', gagal: 'action' },
                 sessions_by_ending: { good: 'item', neutral: 'gold', bad: 'action' },
                 missions_by_category: { gunung: 'character', puzzle: 'place', misteri: 'mystery' },
-                cards_by_type: { character: 'character', item: 'item', place: 'place', action: 'action', clue: 'clue' },
+                cards_by_type: { character: 'character', item: 'item', place: 'place', action: 'action', special: 'special', clue: 'clue' },
             };
             $$('[data-bars]', root).forEach((box) => {
                 const key = box.dataset.bars;

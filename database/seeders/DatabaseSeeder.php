@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             CardSeeder::class,
             MissionSeeder::class,
             ClueCardSeeder::class,
+            SpecialCardSeeder::class,
             GameSessionSeeder::class,
         ]);
     }

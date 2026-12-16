@@ -31,7 +31,7 @@
 
 <section class="section">
     <div class="container">
-        <h2 class="section__title">Lima Jenis Kartu</h2>
+        <h2 class="section__title">Enam Jenis Kartu</h2>
         <div class="types">
             <a class="type-box type-box--character" href="{{ route('cards.index', ['type' => 'character']) }}">
                 <h3>Character</h3>
@@ -48,6 +48,10 @@
             <a class="type-box type-box--action" href="{{ route('cards.index', ['type' => 'action']) }}">
                 <h3>Action</h3>
                 <p>Tantangan fisik nyata: push up, tahan nafas, jalan jongkok. Bayar dengan stamina.</p>
+            </a>
+            <a class="type-box type-box--special" href="{{ route('cards.index', ['type' => 'special']) }}">
+                <h3>Special</h3>
+                <p>Kejutan di jalur: maju 3 langkah, lompat ke pos berikutnya, berbagi kartu, atau justru mundur.</p>
             </a>
             <a class="type-box type-box--clue" href="{{ route('cards.index', ['type' => 'clue']) }}">
                 <h3>Story / Clue</h3>
