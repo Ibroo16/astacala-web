@@ -30,7 +30,7 @@
             <a href="{{ route('cards.index') }}" class="{{ request()->routeIs('cards.index', 'cards.show') ? 'active' : '' }}">Galeri Kartu</a>
             <a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">Tentang</a>
             @auth
-                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard', 'panel.*') ? 'active' : '' }}">{{ auth()->user()->is_admin ? 'Panel Admin' : 'Dashboard' }}</a>
+                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard', 'panel.*', 'profile') ? 'active' : '' }}">{{ auth()->user()->is_admin ? 'Panel Admin' : 'Dashboard' }}</a>
                 <span class="nav__user" title="{{ auth()->user()->email }}">{{ auth()->user()->name }}
                     <small class="role-chip {{ auth()->user()->is_admin ? 'role-chip--admin' : '' }}">{{ auth()->user()->role_label }}</small></span>
                 <form action="{{ route('logout') }}" method="POST" class="inline">

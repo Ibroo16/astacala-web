@@ -30,6 +30,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'api.token'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PanelController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profil', [PanelController::class, 'profile'])->name('profile');
 
     // Riwayat sesi & hasil permainan dari mobile (admin: semua, pemain: miliknya)
     Route::get('/panel/sessions', [PanelController::class, 'sessions'])->name('panel.sessions');

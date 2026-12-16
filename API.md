@@ -56,7 +56,9 @@ Gagal:
 | POST         | `/login`                         | Login, dapat token                           | publik |
 | GET          | `/me`                            | Data akun yang login                         | 🔒 |
 | POST         | `/logout`                        | Hapus token yang dipakai                     | 🔒 |
-| GET          | `/dashboard`                     | Ringkasan jumlah misi, kartu, sesi           | 🔒 |
+| GET          | `/dashboard`                     | Ringkasan + data grafik (`?days=14`)         | 🔒 |
+| GET          | `/profile`                       | Profil, statistik & badge pemain yang login  | 🔒 |
+| GET          | `/users/{id}/profile`            | Profil pemain lain                           | 👑 |
 | GET          | `/options`                       | Daftar pilihan (kategori, jenis AR, peran…)  | publik |
 | GET          | `/missions`                      | Daftar misi                                  | publik |
 | GET          | `/missions/{id}`                 | Detail misi                                  | publik |
@@ -334,3 +336,33 @@ curl -s -X POST $BASE/sessions -H "Accept: application/json" -H "Content-Type: a
 
 Koleksi Postman: `postman/Astacala-API.postman_collection.json`
 (Import → jalankan **Login (admin)** atau **Login (pemain)**; token, id sesi, dan id misi tersimpan otomatis.)
+
+
+### Grafik dashboard & profil pemain
+
+`GET /dashboard?days=14` 🔒 juga mengirim:
+- `sessions_per_day`: `[{ "date": "2026-12-17", "label": "17 Des", "berjalan": 0, "selesai": 3, "gagal": 1, "total": 4 }, ...]`
+- `hardest_missions`: misi paling sering gagal, `[{ "mission_id": 4, "title": "...", "pos": 4, "attempts": 43, "fails": 29, "fail_rate": 67 }]`
+
+Admin melihat semua sesi, pemain hanya sesinya sendiri.
+
+`GET /profile` 🔒 (atau `GET /users/{id}/profile` 👑):
+
+```json
+{
+  "success": true,
+  "message": "Profil pemain.",
+  "data": {
+    "user": { "id": 2, "name": "Pemain Demo", "email": "pemain@astacala.test", "is_admin": false, "role_label": "Pemain", "joined_at": "..." },
+    "stats": { "sessions_total": 9, "sessions_finished": 6, "sessions_failed": 2, "good_endings": 2, "summits": 4,
+               "clues_total": 12, "best_clues": 3, "missions_success": 36, "missions_failed": 18, "success_rate": 67,
+               "best_stamina": 8, "fastest_minutes": 25, "play_minutes": 302 },
+    "badges": [{ "key": "penakluk-puncak", "name": "Penakluk Puncak", "description": "...", "icon": "peak",
+                 "progress": 1, "target": 1, "earned": true }],
+    "rank": { "title": "Penjaga Puncak", "earned": 6, "total": 9, "next_title": "Legenda Gunung", "next_at": 9 },
+    "recent_sessions": [ ... ]
+  }
+}
+```
+
+Badge: Langkah Pertama, Penakluk Puncak, Pengungkap Misteri, Pengumpul Clue, Ahli Misi, Stamina Baja, Pendaki Kilat, Pendaki Setia, Pantang Menyerah.

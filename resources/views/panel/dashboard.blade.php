@@ -43,6 +43,33 @@
         @endif
     </div>
 
+    <div class="grid-2 grid-2--wide-left">
+        <div class="panel chart-panel">
+            <div class="panel__head">
+                <h2 class="panel__sub">Sesi per Hari</h2>
+                <span class="muted small">14 hari terakhir</span>
+            </div>
+            <div class="chart" data-chart="days"><p class="muted small">Memuat grafik…</p></div>
+            <div class="legend">
+                <span><i class="dot dot--item"></i>Selesai</span>
+                <span><i class="dot dot--action"></i>Gagal</span>
+                <span><i class="dot dot--place"></i>Berjalan</span>
+            </div>
+        </div>
+        <div class="panel chart-panel">
+            <h2 class="panel__sub">Sebaran Ending</h2>
+            <div class="chart chart--donut" data-chart="endings"></div>
+        </div>
+    </div>
+
+    <div class="panel chart-panel">
+        <div class="panel__head">
+            <h2 class="panel__sub">Misi Paling Sering Gagal</h2>
+            <span class="muted small">dari hasil misi yang dikirim aplikasi</span>
+        </div>
+        <div class="chart" data-chart="hardest"></div>
+    </div>
+
     <div class="grid-2">
         <div class="panel">
             <h2 class="panel__sub">Hasil Sesi</h2>

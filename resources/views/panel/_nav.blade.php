@@ -6,5 +6,6 @@
         <a href="{{ route('panel.cards') }}" class="{{ request()->routeIs('panel.cards*') ? 'active' : '' }}">Kartu</a>
     @endif
     <a href="{{ route('panel.sessions') }}" class="{{ request()->routeIs('panel.sessions*') ? 'active' : '' }}">Sesi Permainan</a>
+    <a href="{{ route('profile') }}" class="{{ request()->routeIs('profile') ? 'active' : '' }}">Profil Saya</a>
     <span class="panel-nav__api" title="Halaman ini mengambil data dari REST API">● Data dari REST API</span>
 </nav>

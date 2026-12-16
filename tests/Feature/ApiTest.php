@@ -195,6 +195,82 @@ class ApiTest extends TestCase
         $this->getJson('/api/dashboard', $this->player())->assertOk()->assertJsonPath('data.totals.users', null);
     }
 
+    public function test_dashboard_has_chart_data(): void
+    {
+        $r = $this->getJson('/api/dashboard?days=7', $this->admin())->assertOk()
+            ->assertJsonCount(7, 'data.sessions_per_day')
+            ->assertJsonStructure(['data' => [
+                'sessions_per_day' => [['date', 'label', 'berjalan', 'selesai', 'gagal', 'total']],
+                'hardest_missions',
+            ]]);
+        $this->assertSame(now()->toDateString(), $r->json('data.sessions_per_day.6.date'));
+
+        foreach ($r->json('data.hardest_missions') as $m) {
+            $this->assertArrayHasKey('fail_rate', $m);
+            $this->assertLessThanOrEqual($m['attempts'], $m['fails']);
+        }
+    }
+
+    public function test_player_profile_has_stats_and_badges(): void
+    {
+        $r = $this->getJson('/api/profile', $this->player())->assertOk()
+            ->assertJsonStructure(['data' => [
+                'user' => ['id', 'name', 'email', 'is_admin', 'role_label', 'joined_at'],
+                'stats' => ['sessions_total', 'summits', 'clues_total', 'success_rate', 'fastest_minutes'],
+                'badges' => [['key', 'name', 'description', 'icon', 'progress', 'target', 'earned']],
+                'rank' => ['title', 'earned', 'total'],
+                'recent_sessions',
+            ]])
+            ->assertJsonCount(9, 'data.badges');
+
+        $player = User::where('email', 'pemain@astacala.test')->first();
+        $this->assertSame($player->gameSessions()->count(), $r->json('data.stats.sessions_total'));
+        $first = collect($r->json('data.badges'))->firstWhere('key', 'langkah-pertama');
+        $this->assertSame($r->json('data.stats.sessions_total') >= 1, $first['earned']);
+    }
+
+    public function test_badges_are_earned_from_game_results(): void
+    {
+        $user = User::factory()->create();
+        $h = ['Authorization' => 'Bearer ' . $user->createToken('t')->plainTextToken];
+
+        $this->getJson('/api/profile', $h)->assertOk()
+            ->assertJsonPath('data.stats.sessions_total', 0)
+            ->assertJsonPath('data.rank.earned', 0)
+            ->assertJsonPath('data.rank.title', 'Pendaki Pemula');
+
+        GameSession::create(['user_id' => $user->id, 'team_name' => 'A', 'status' => 'gagal', 'ending' => 'bad',
+            'stamina' => 0, 'clues_collected' => 1, 'started_at' => now()->subHours(3), 'finished_at' => now()->subHours(2)]);
+        GameSession::create(['user_id' => $user->id, 'team_name' => 'B', 'status' => 'selesai', 'ending' => 'good',
+            'stamina' => 9, 'clues_collected' => 3, 'started_at' => now()->subMinutes(25), 'finished_at' => now()]);
+
+        $badges = collect($this->getJson('/api/profile', $h)->assertOk()
+            ->assertJsonPath('data.stats.good_endings', 1)
+            ->assertJsonPath('data.stats.fastest_minutes', 25)
+            ->json('data.badges'))->pluck('earned', 'key');
+
+        foreach (['langkah-pertama', 'penakluk-puncak', 'pengungkap-misteri', 'pengumpul-clue', 'stamina-baja', 'pendaki-kilat', 'pantang-menyerah'] as $k) {
+            $this->assertTrue($badges[$k], "badge $k");
+        }
+        $this->assertFalse($badges['ahli-misi']);
+        $this->assertFalse($badges['pendaki-setia']);
+    }
+
+    public function test_only_admin_sees_other_profiles(): void
+    {
+        $player = User::where('email', 'pemain@astacala.test')->first();
+        $this->getJson("/api/users/{$player->id}/profile", $this->admin())->assertOk()
+            ->assertJsonPath('data.user.email', 'pemain@astacala.test');
+        $this->getJson("/api/users/{$player->id}/profile", $this->player())->assertStatus(403);
+    }
+
+    public function test_profile_page_requires_login(): void
+    {
+        $this->get('/profil')->assertRedirect('/login');
+        $this->post('/login', ['email' => 'pemain@astacala.test', 'password' => 'password'])->assertRedirect();
+        $this->get('/profil')->assertOk()->assertSee('Badge Pencapaian')->assertSee('Profil Saya');
+    }
+
     public function test_logout_revokes_token(): void
     {
         $t = $this->token('pemain@astacala.test');

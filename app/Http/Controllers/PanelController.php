@@ -14,6 +14,11 @@ class PanelController extends Controller
         return view('panel.dashboard');
     }
 
+    public function profile()
+    {
+        return view('panel.profile');
+    }
+
     public function cards()
     {
         return view('panel.cards.index');

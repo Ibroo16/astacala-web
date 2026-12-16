@@ -239,6 +239,86 @@
         ? `<span class="badge badge--${BADGE[kind]?.[value] || 'muted'}">${esc(label || value)}</span>`
         : '<span class="muted">—</span>');
 
+
+    // ==========================================================
+    //  Grafik SVG (tanpa library tambahan)
+    // ==========================================================
+    const COLORS = { selesai: '#3f8f5e', gagal: '#c0392b', berjalan: '#2e4fb3', good: '#3f8f5e', neutral: '#c48f32', bad: '#c0392b' };
+
+    function chartDays(box, days) {
+        if (!box) return;
+        const W = 640, H = 240, L = 34, R = 8, T = 12, B = 34;
+        const max = Math.max(1, ...days.map((d) => d.total));
+        const step = Math.max(1, Math.ceil(max / 4));
+        const top = step * Math.ceil(max / step);
+        const cw = (W - L - R) / days.length;
+        const bw = Math.min(26, cw * 0.62);
+        const y = (v) => T + (H - T - B) * (1 - v / top);
+        let g = '';
+        for (let v = 0; v <= top; v += step) {
+            g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="chart__grid"/>`
+               + `<text x="${L - 8}" y="${y(v) + 4}" class="chart__axis" text-anchor="end">${v}</text>`;
+        }
+        let bars = '';
+        days.forEach((d, i) => {
+            const x = L + i * cw + (cw - bw) / 2;
+            let acc = 0;
+            ['selesai', 'gagal', 'berjalan'].forEach((k) => {
+                if (!d[k]) return;
+                const y1 = y(acc + d[k]), y0 = y(acc);
+                bars += `<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(0, y0 - y1)}" rx="3" fill="${COLORS[k]}"><title>${esc(d.label)} · ${k}: ${d[k]}</title></rect>`;
+                acc += d[k];
+            });
+            if (d.total) bars += `<text x="${x + bw / 2}" y="${y(d.total) - 5}" class="chart__val" text-anchor="middle">${d.total}</text>`;
+            if (i % 2 === (days.length - 1) % 2) bars += `<text x="${x + bw / 2}" y="${H - 12}" class="chart__axis" text-anchor="middle">${esc(d.label)}</text>`;
+        });
+        const sum = days.reduce((a, d) => a + d.total, 0);
+        box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="chart__svg" role="img" aria-label="Jumlah sesi per hari, total ${sum}">${g}${bars}</svg>`;
+    }
+
+    function chartDonut(box, values, labels) {
+        if (!box) return;
+        const entries = Object.entries(values);
+        const total = entries.reduce((a, [, v]) => a + v, 0);
+        const R = 70, r = 44, C = 90;
+        let arcs = '', a0 = -Math.PI / 2;
+        if (!total) {
+            arcs = `<circle cx="${C}" cy="${C}" r="${(R + r) / 2}" fill="none" stroke="rgba(143,100,32,.18)" stroke-width="${R - r}"/>`;
+        }
+        entries.forEach(([k, v]) => {
+            if (!v) return;
+            const a1 = a0 + (v / total) * Math.PI * 2 - (v === total ? 0.0001 : 0);
+            const large = a1 - a0 > Math.PI ? 1 : 0;
+            const p = (ang, rad) => `${C + rad * Math.cos(ang)} ${C + rad * Math.sin(ang)}`;
+            arcs += `<path d="M ${p(a0, R)} A ${R} ${R} 0 ${large} 1 ${p(a1, R)} L ${p(a1, r)} A ${r} ${r} 0 ${large} 0 ${p(a0, r)} Z" fill="${COLORS[k] || '#c48f32'}"><title>${esc(labels[k] || k)}: ${v}</title></path>`;
+            a0 = a1;
+        });
+        const legend = entries.map(([k, v]) => `
+            <li><i class="dot" style="background:${COLORS[k] || '#c48f32'}"></i>
+                <span>${esc(labels[k] || k)}</span>
+                <strong>${v}</strong><span class="muted small">${total ? Math.round(v / total * 100) : 0}%</span></li>`).join('');
+        box.innerHTML = `
+            <svg viewBox="0 0 180 180" class="donut__svg" role="img" aria-label="Sebaran ending">${arcs}
+                <text x="${C}" y="${C - 2}" text-anchor="middle" class="donut__num">${total}</text>
+                <text x="${C}" y="${C + 18}" text-anchor="middle" class="donut__label">sesi berakhir</text>
+            </svg>
+            <ul class="donut__legend">${legend}</ul>`;
+    }
+
+    function chartHardest(box, rows) {
+        if (!box) return;
+        if (!rows.length) { box.innerHTML = '<p class="muted small">Belum ada hasil misi yang dikirim dari aplikasi.</p>'; return; }
+        box.innerHTML = rows.map((m) => `
+            <div class="hbar">
+                <span class="hbar__label"><span class="hbar__pos">Pos ${m.pos}</span> ${esc(m.title)}</span>
+                <span class="hbar__track">
+                    <span class="hbar__fill" style="width:${m.fail_rate}%"></span>
+                </span>
+                <span class="hbar__num">${m.fail_rate}%</span>
+                <span class="hbar__meta muted small">${m.fails} gagal dari ${m.attempts} percobaan</span>
+            </div>`).join('');
+    }
+
     // ==========================================================
     //  Halaman
     // ==========================================================
@@ -277,6 +357,10 @@
                     </div>`).join('') || '<p class="muted small">Belum ada data.</p>';
             });
 
+            chartDays($('[data-chart="days"]', root), data.sessions_per_day || []);
+            chartDonut($('[data-chart="endings"]', root), data.sessions_by_ending || {}, labels.sessions_by_ending);
+            chartHardest($('[data-chart="hardest"]', root), data.hardest_missions || []);
+
             const tbody = $('[data-rows]', root);
             const showUrl = (id) => `${root.dataset.showUrl}/${id}`;
             tbody.innerHTML = data.latest_sessions.length
@@ -293,6 +377,89 @@
                 : rowMsg(7, 'Belum ada sesi permainan dari aplikasi mobile.');
         } catch (err) {
             $('[data-rows]', root).innerHTML = rowMsg(7, err.message, 'error');
+            toast(err.message, 'error');
+        }
+    };
+
+
+    // ---------- Profil pemain ----------
+    const BADGE_ICONS = {
+        boot: '<path d="M14 6h12v18l14 8v8H12V30z"/><path d="M12 40h28" />',
+        peak: '<path d="M6 40 20 14l7 11 5-7 10 22z"/><path d="M17 20l3-6 3 6" />',
+        star: '<path d="M24 6l5.3 11.6 12.7 1.3-9.5 8.5 2.7 12.4L24 33.4 12.8 39.8l2.7-12.4L6 18.9l12.7-1.3z"/>',
+        clue: '<circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/><path d="M21 15v8l4 3" />',
+        target: '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="3"/>',
+        heart: '<path d="M24 40S7 30 7 18a8.5 8.5 0 0 1 17-2 8.5 8.5 0 0 1 17 2c0 12-17 22-17 22z"/>',
+        bolt: '<path d="M27 4 11 27h11l-3 17 18-24H26z"/>',
+        tent: '<path d="M4 40 24 8l20 32z"/><path d="M24 8v32M18 40l6-12 6 12" />',
+        flag: '<path d="M12 44V6"/><path d="M12 8h24l-6 8 6 8H12" />',
+    };
+    const badgeIcon = (k) => `<svg viewBox="0 0 48 48" aria-hidden="true">${BADGE_ICONS[k] || BADGE_ICONS.star}</svg>`;
+
+    pages.profile = async (root) => {
+        const tbody = $('[data-rows]', root);
+        tbody.innerHTML = loadingRow(8);
+        try {
+            const { data } = await api('GET', '/profile');
+            const st = data.stats;
+
+            $('[data-profile="joined"]', root).textContent = data.user.joined_at
+                ? new Date(data.user.joined_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+            $('[data-profile="rank"]', root).textContent = data.rank.title;
+            const nextAt = data.rank.next_at;
+            $('[data-profile="rank-bar"]', root).style.width = nextAt ? `${Math.round(data.rank.earned / nextAt * 100)}%` : '100%';
+            $('[data-profile="rank-next"]', root).textContent = nextAt
+                ? `${nextAt - data.rank.earned} badge lagi menuju ${data.rank.next_title}`
+                : 'Gelar tertinggi sudah diraih!';
+            $('[data-profile="badge-count"]', root).textContent = `${data.rank.earned} dari ${data.rank.total} terbuka`;
+
+            const fmt = { success_rate: (v) => `${v}%` };
+            $$('[data-pstat]', root).forEach((el) => {
+                const k = el.dataset.pstat;
+                el.textContent = fmt[k] ? fmt[k](st[k]) : (st[k] ?? '—');
+            });
+
+            $('[data-badges]', root).innerHTML = data.badges.map((b) => `
+                <div class="pbadge ${b.earned ? 'pbadge--earned' : ''}" title="${esc(b.description)}">
+                    <div class="pbadge__icon">${badgeIcon(b.icon)}</div>
+                    <strong class="pbadge__name">${esc(b.name)}</strong>
+                    <span class="pbadge__desc">${esc(b.description)}</span>
+                    ${b.earned
+                        ? '<span class="pbadge__done">Terbuka</span>'
+                        : `<span class="progress progress--sm"><span class="progress__fill" style="width:${Math.round(b.progress / b.target * 100)}%"></span></span>
+                           <span class="pbadge__prog">${b.progress} / ${b.target}</span>`}
+                </div>`).join('');
+
+            const mins = (m) => (m == null ? '—' : (m >= 60 ? `${Math.floor(m / 60)} jam ${m % 60} menit` : `${m} menit`));
+            const items = [
+                ['Sesi selesai', st.sessions_finished],
+                ['Sesi gagal', st.sessions_failed],
+                ['True / Good Ending', st.good_endings],
+                ['Clue terbanyak dalam satu sesi', `${st.best_clues} / 3`],
+                ['Misi berhasil', st.missions_success],
+                ['Misi gagal', st.missions_failed],
+                ['Sisa stamina terbaik', st.best_stamina || '—'],
+                ['Pendakian tercepat', mins(st.fastest_minutes)],
+                ['Total waktu bermain', mins(st.play_minutes)],
+            ];
+            $('[data-pstats]', root).innerHTML = items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+
+            const showUrl = (id) => `${root.dataset.showUrl}/${id}`;
+            tbody.innerHTML = data.recent_sessions.length
+                ? data.recent_sessions.map((s) => `
+                    <tr>
+                        <td><a href="${showUrl(s.id)}"><strong>${esc(s.code)}</strong></a></td>
+                        <td>${esc(s.team_name || '—')}</td>
+                        <td>${badge('status', s.status, s.status_label)}</td>
+                        <td>${badge('ending', s.ending, s.ending_label)}</td>
+                        <td>${s.stamina}</td>
+                        <td>${s.clues_collected}/3</td>
+                        <td>${s.results_count ?? '—'}</td>
+                        <td class="nowrap">${fmtDate(s.started_at)}</td>
+                    </tr>`).join('')
+                : rowMsg(8, 'Belum ada sesi. Mainkan Jejak di Atas Langit lewat aplikasi mobile untuk mulai mengumpulkan badge!');
+        } catch (err) {
+            tbody.innerHTML = rowMsg(8, err.message, 'error');
             toast(err.message, 'error');
         }
     };

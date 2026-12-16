@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\InfoController;
 use App\Http\Controllers\Api\MissionController;
 use App\Http\Controllers\Api\MissionResultController;
 use App\Http\Controllers\Api\OptionsController;
+use App\Http\Controllers\Api\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/dashboard', DashboardController::class);
+    Route::get('/profile', [ProfileController::class, 'me']);
 
     // Sesi permainan & hasil misi (dikirim dari aplikasi mobile)
     Route::get('/sessions', [GameSessionController::class, 'index']);
@@ -57,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/missions/{mission}', [MissionController::class, 'destroy']);
 
         Route::delete('/sessions/{session}', [GameSessionController::class, 'destroy']);
+        Route::get('/users/{user}/profile', [ProfileController::class, 'show']);
         Route::delete('/results/{result}', [MissionResultController::class, 'destroy']);
     });
 });
